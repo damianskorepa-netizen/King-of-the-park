@@ -259,7 +259,7 @@ function pinkyStep(d,me,MAX,sl){const k=PK,dx=d.x-me.x,dy=d.y-me.y,dd=Math.hypot
 // the Pinky tornado: ready after lapping Pinky; Ketty spins on the spot (her running direction is kept) and goes through dogs instead of bumping
 // while a tornado or the disco spin runs, Ketty passes through dogs
 function ghost(){return PK.tor>0||!!PK.disco}
-// the disco spin: three full turns at the tightest possible angle, through the dogs, points for every turn
+// the disco spin: two full turns at the tightest possible angle, through the dogs, points for every turn
 function discoGo(){const k=PK;if(state!=='play'||paused||!k||!k.dReady||k.disco)return;k.dReady=0;
   let dir=0;for(const h of k.hist)dir+=h;k.disco={dir:dir<0?-1:1,acc:0,turns:0,t:0};
   k.banner={t:'DISCO SPIN!',life:110,big:false,col:'#ffd23a'};k.flash=5;shake=Math.max(shake,4);[784,988,1175,1568].forEach((f,i)=>tone(f,0,.12,'square',.05,i*.06))}
@@ -334,9 +334,9 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
   if(k.disco){const v=MAX*1.5,w=v/64;me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
   else moveMe6(me,(keys6.r-keys6.l)+joyV.x,(keys6.d-keys6.u)+joyV.y,MAX*1.5*(k.slipT>0?.4:1));
   if(k.disco){const dc=k.disco;let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;dc.acc+=Math.abs(dh);dc.t++;
-    if(dc.acc>=Math.PI*2){dc.acc-=Math.PI*2;dc.turns++;const base=[300,500,800][dc.turns-1];trick(dc.turns<3?'DISCO TURN '+dc.turns+'!':'DISCO FEVER!',base,['#ffd23a','#9fe0ff','#ff5fa8'][dc.turns-1]);
-      if(dc.turns>=3){k.disco=null;k.hist.length=0;shake=Math.max(shake,6)}}
-    else if(dc.t>14*FPS)k.disco=null}
+    if(dc.acc>=Math.PI*2){dc.acc-=Math.PI*2;dc.turns++;const base=[600,1000][dc.turns-1];trick(dc.turns<2?'DISCO TURN!':'DISCO FEVER!',base,['#9fe0ff','#ff5fa8'][dc.turns-1]);
+      if(dc.turns>=2){k.disco=null;k.hist.length=0;shake=Math.max(shake,6)}}
+    else if(dc.t>10*FPS)k.disco=null}
   if(k.slipT>0&&!(tick%3))k.dust.push({x:me.x+(Math.random()*4-2),y:me.y+(Math.random()*4-2),l:28,poo:1});
   // tricks: a full 360° turn of the nose within ~1.5 s = SPIN, a long skid = DRIFT
   {let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;k.hist.push(dh);if(k.hist.length>44)k.hist.shift();if(k.disco)k.hist.length=0;
