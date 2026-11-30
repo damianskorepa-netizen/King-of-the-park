@@ -330,13 +330,13 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
   if(k.slipT>0)k.slipT--;if(k.tor>0)k.tor--;
   for(let ai=k.away.length-1;ai>=0;ai--){const w=k.away[ai];if(--w.t>0)continue;k.away.splice(ai,1);const d=w.d;d.x=Math.abs(150-me.x)>200?150:PW-260;d.y=24;d.vx=d.vy=0;d.rest=90;d.racc=0;d.rlast=null;d.flee=0;k.free.push(d);
     k.pop.push({x:d.x,y:40,t:d.name+' IS BACK!',life:90,col:'rgb('+d.rcol+')',big:2,rot:0});tone(1760,1320,.12,'square',.05)}
-  // disco spin: Ketty runs a wide circle (radius ~32 px, a good three big dogs across) at full speed
-  if(k.disco){const v=MAX*1.5,w=v/32;me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
+  // disco spin: Ketty runs a big circle (radius ~64 px, six or seven big dogs across) at full speed
+  if(k.disco){const v=MAX*1.5,w=v/64;me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
   else moveMe6(me,(keys6.r-keys6.l)+joyV.x,(keys6.d-keys6.u)+joyV.y,MAX*1.5*(k.slipT>0?.4:1));
   if(k.disco){const dc=k.disco;let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;dc.acc+=Math.abs(dh);dc.t++;
     if(dc.acc>=Math.PI*2){dc.acc-=Math.PI*2;dc.turns++;const base=[300,500,800][dc.turns-1];trick(dc.turns<3?'DISCO TURN '+dc.turns+'!':'DISCO FEVER!',base,['#ffd23a','#9fe0ff','#ff5fa8'][dc.turns-1]);
       if(dc.turns>=3){k.disco=null;k.hist.length=0;shake=Math.max(shake,6)}}
-    else if(dc.t>8*FPS)k.disco=null}
+    else if(dc.t>14*FPS)k.disco=null}
   if(k.slipT>0&&!(tick%3))k.dust.push({x:me.x+(Math.random()*4-2),y:me.y+(Math.random()*4-2),l:28,poo:1});
   // tricks: a full 360° turn of the nose within ~1.5 s = SPIN, a long skid = DRIFT
   {let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;k.hist.push(dh);if(k.hist.length>44)k.hist.shift();if(k.disco)k.hist.length=0;
@@ -457,7 +457,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   for(const d of k.free){if(d.rival){drawDog6(d,d.col,!d.gold,d.gold?.62:.55);if(Math.abs(d.racc)>.6&&!d.rest){ctx.strokeStyle='rgba('+d.rcol+',.8)';ctx.lineWidth=2;ctx.beginPath();const a0=d.rlast-d.racc;ctx.arc(k.me.x,k.me.y,26,Math.min(a0,a0+d.racc),Math.max(a0,a0+d.racc));ctx.stroke()}continue}drawDog6(d,d.col,false);if(d.squat>0&&(d.squat>>3)%2){ctx.font='bold 7px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14111f';ctx.fillText('…',d.x+1,d.y-13);ctx.fillStyle='#fff6d8';ctx.fillText('…',d.x,d.y-14)}}
   for(const p of k.dust){ctx.fillStyle=p.poo?'rgba(138,90,48,'+(p.l/28)+')':'rgba(214,200,170,'+(p.l/28*.7)+')';const s=p.l>14?2:1;ctx.fillRect(Math.round(p.x),Math.round(p.y),s,s)}
   if(k.wave>0){const r=k.wave*4.2;ctx.strokeStyle='rgba(255,246,216,'+Math.max(0,.8-k.wave/18)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(k.me.x,k.me.y,r,0,Math.PI*2);ctx.stroke();if(!paused)k.wave=k.wave>=17?0:k.wave+1}
-  if(k.disco){const m=k.me;for(let i=0;i<8;i++){const a=tick*.15+i*Math.PI/4,r=16+Math.sin(tick*.3+i)*4;ctx.fillStyle='hsla('+((tick*10+i*45)%360)+',95%,65%,.7)';ctx.fillRect(Math.round(m.x+Math.cos(a)*r)-1,Math.round(m.y+Math.sin(a)*r)-1,3,3)}
+  if(k.disco){const m=k.me;for(let i=0;i<8;i++){const a=tick*.15+i*Math.PI/4,r=22+Math.sin(tick*.3+i)*5;ctx.fillStyle='hsla('+((tick*10+i*45)%360)+',95%,65%,.7)';ctx.fillRect(Math.round(m.x+Math.cos(a)*r)-1,Math.round(m.y+Math.sin(a)*r)-1,3,3)}
     ctx.strokeStyle='rgba(255,210,58,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(m.x,m.y,12,0,k.disco.acc);ctx.stroke()}
   if(k.tor>0){const m=k.me,f=Math.min(1,k.tor/20);for(let i=0;i<3;i++){const r=7+i*4,a0=tick*.35*(i%2?-1:1)+i*2;ctx.strokeStyle='rgba(255,95,168,'+(.75-i*.18)*f+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(m.x,m.y,r,a0,a0+Math.PI*1.2);ctx.stroke()}
     if(!(tick%2))k.dust.push({x:m.x+Math.cos(tick)*10,y:m.y+Math.sin(tick)*10,l:20});drawDog6({x:m.x,y:m.y,ang:tick*.7,anim:m.anim},'#ffffff',true,.55)}
