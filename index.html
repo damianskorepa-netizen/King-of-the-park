@@ -153,11 +153,11 @@ const sfx={
   win:()=>[523,659,784,1047,0,784,1047].forEach((f,i)=>f&&tone(f,0,.2,'square',.07,i*.12)),
 };
 // background music: "Zoomies" (E minor chiptune). It builds with the score:
-// 1 calm · 2 melody (2,500) · 3 drums (10,000) · 4 full zoomies (25,000) · 5 MEGA (50,000)
+// 1 calm · 2 melody (10,000) · 3 drums (50,000) · 4 full zoomies (250,000) · 5 MEGA (1,000,000)
 const midi=n=>440*Math.pow(2,(n-69)/12);
 const Z_CH=[[40,[0,3,7]],[36,[0,4,7]],[38,[0,4,7]],[35,[0,4,7]]];
 const Z_MEL=[76,71,76,79,78,76,74,71,76,72,76,79,81,79,76,72,74,69,74,78,81,78,74,69,71,75,78,83,81,78,75,71];
-const Z_LV=[0,2500,10000,25000,50000],Z_BPM=132;
+const Z_LV=[0,10000,50000,250000,1000000],Z_BPM=132;
 let mStep=0,mNext=0,mBus=null,mNoise=null;
 function mLevel(){let l=1;for(let i=1;i<Z_LV.length;i++)if(score>=Z_LV[i])l=i+1;return l}
 function mT(type,n,t,dur,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=midi(n);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(mBus);o.start(t);o.stop(t+dur+.02)}
