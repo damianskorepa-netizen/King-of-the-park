@@ -13,7 +13,7 @@ html,body{height:100%;margin:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--pix);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   overflow:hidden;user-select:none;-webkit-user-select:none;box-sizing:border-box;padding:8px max(12px,env(safe-area-inset-left,0px))}
-#wrap{position:relative;aspect-ratio:var(--ar);width:min(960px,calc(100vw - 24px),calc((100dvh - 64px)*(var(--ar))));container-type:inline-size;background:#000;
+#wrap{position:relative;aspect-ratio:var(--ar);width:min(calc(100vw - 24px),calc((100dvh - 64px)*(var(--ar))));container-type:inline-size;background:#000;
   box-shadow:0 0 0 3px var(--frame),0 0 0 6px #0d0b14,0 18px 40px rgba(0,0,0,.5);touch-action:none}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:1.1cqw;background:rgba(18,14,30,.86);
