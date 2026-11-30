@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>King of the Park – Power of the ňaf</title>
+<title>Queen of the Park – Power of the ňaf</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
 <style>
@@ -571,13 +571,13 @@ function outline(c,col='#14111f'){const w=c.width,h=c.height,d=c.getContext('2d'
 const PINKY_SRC=sideDog('pinky').toDataURL(),GOLDIE_SRC=flipH(sideDog('goldie')).toDataURL();
 
 function boardTag(){return topState==='online'?'· world':topState==='loading'?'· loading…':topState==='offline'?'· offline (this device)':'· this device'}
-function boardHTML(top,hl,n){if(!top.length)return'<p class="empty">No scores yet.<br>Be the first king of the park!</p>';
+function boardHTML(top,hl,n){if(!top.length)return'<p class="empty">No scores yet.<br>Be the first queen of the park!</p>';
   const b=top[0],rest=top.slice(1,n);
   return`<div class="champ${hl===0?' me':''}"><span class="crown">♛</span><b>${esc(b.name)}</b><em>${num(b.score)}</em></div>
   <ol start="2">${rest.map((t,i)=>`<li class="${hl===i+1?'me':''}"><span>${esc(t.name)}</span><span>${num(t.score)}</span></li>`).join('')}</ol>`}
 function showTitle(fresh){state='title';PK=null;const top=currentTop();if(fresh!==false)refreshTop(()=>{if(state==='title'&&!$('screen').hidden&&$('screen').querySelector('.menu'))showTitle(false)});
   show(`<div class="menu">
-    <h1>KING OF THE PARK</h1>
+    <h1>QUEEN OF THE PARK</h1>
     <div class="hero"><img src="${PINKY_SRC}" alt="Pinky" class="side"><img src="${KETTY_SRC}" alt="Ketty, queen of the park" class="queen"><img src="${GOLDIE_SRC}" alt="Goldie" class="side"></div>
     <div class="board"><p class="lvl">Top players ${boardTag()}</p>${boardHTML(top,-1,5)}</div>
     <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="rules">RULES</button></div>
@@ -619,7 +619,7 @@ function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o
   let name='';try{name=localStorage.getItem(NAME_KEY)||''}catch(_){}
   show(`<h2>Time's up!</h2><p class="stars" style="color:#ffd23a">${num(score)}</p>
   <div class="res"><span>Laps</span><span>${k.circles}</span><span>Dogs in the park</span><span>${dogs}</span></div>
-  ${qual?`<p class="new">${rank===0?'NEW KING OF THE PARK!':'TOP 10! You are #'+(rank+1)}</p>
+  ${qual?`<p class="new">${rank===0?'NEW QUEEN OF THE PARK!':'TOP 10! You are #'+(rank+1)}</p>
     <div class="namerow"><input id="nm" maxlength="12" placeholder="YOUR NAME" value="${esc(name)}" autocomplete="off"><button type="button" data-go="save">SAVE</button></div>`:''}
   <div class="btns"><button type="button" data-go="play">PLAY AGAIN</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="menu">MENU</button></div>`)}
 function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;const name=(inp.value.trim().replace(/[^A-Za-z0-9 _.\-]/g,'')||'KETTY').slice(0,12).toUpperCase();

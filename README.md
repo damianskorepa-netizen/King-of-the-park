@@ -1,4 +1,4 @@
-# King of the Park
+# Queen of the Park
 
 A short score-attack web game: a spin-off minigame from *Power of the ňaf* (the big Fluffynator game).
 Ketty runs laps around the dogs in the park; every lap brings a new dog, +1 s on the clock and points.
