@@ -293,13 +293,20 @@ function moveDog6(d,ix,iy,maxS,accS){const len=Math.hypot(ix,iy);
   collide6(d);
   if(Math.hypot(d.vx,d.vy)>.3)d.ang=Math.atan2(d.vy,d.vx);d.anim+=Math.hypot(d.vx,d.vy)*.15}
 // our dog drifts: the nose snaps round fast, but the body keeps sliding the old way and coasts long when you let go
-function moveMe6(d,ix,iy,maxS){const len=Math.hypot(ix,iy);if(d.head===undefined)d.head=d.ang||0;
-  if(len>0){const ta=Math.atan2(iy,ix);let da=ta-d.head;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;d.head+=Math.max(-.26,Math.min(.26,da));
-    d.vx+=Math.cos(d.head)*.3;d.vy+=Math.sin(d.head)*.3}
+// Ketty's speed gears: holding a direction shifts up (1…6), letting go or bumping shifts down.
+// More inertia than the dogs: the grip is weak, so a slide keeps going and only throttle pulls her round.
+const GEARS=[.55,.68,.8,.92,1.05,1.2],GEAR_UP=34,GEAR_DOWN=16;
+function moveMe6(d,ix,iy,maxS){const len=Math.hypot(ix,iy);if(d.head===undefined)d.head=d.ang||0;if(!d.gear){d.gear=1;d.gearT=0}
+  if(len>0){if(d.gear<GEARS.length&&++d.gearT>=GEAR_UP){d.gear++;d.gearT=0}}
+  else if(d.gear>1&&++d.gearT>=GEAR_DOWN){d.gear--;d.gearT=0}
+  const gm=GEARS[d.gear-1],top=d.gear/GEARS.length;
+  if(len>0){const ta=Math.atan2(iy,ix);let da=ta-d.head;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const tr=.24-.08*top;d.head+=Math.max(-tr,Math.min(tr,da));
+    const acc=.2+.06*d.gear;if(Math.hypot(d.vx,d.vy)<maxS*GEARS[d.gear-1]){d.vx+=Math.cos(d.head)*acc;d.vy+=Math.sin(d.head)*acc}}
   const hx=Math.cos(d.head),hy=Math.sin(d.head);let vf=d.vx*hx+d.vy*hy,vl=-d.vx*hy+d.vy*hx;
-  if(len>0){vf*=.995;vl*=.93}else{vf*=.978;vl*=.95}
+  // grip: with throttle the side slide dies slowly, without it she just keeps sliding
+  if(len>0){vf*=.996;vl*=.968-.012*top}else{vf*=.986;vl*=.988}
   d.vx=hx*vf-hy*vl;d.vy=hy*vf+hx*vl;d.slide=Math.abs(vl);
-  const sp=Math.hypot(d.vx,d.vy);if(sp>maxS){d.vx*=maxS/sp;d.vy*=maxS/sp}
+  const cap=maxS*gm,sp=Math.hypot(d.vx,d.vy);if(sp>cap){const f=Math.max(cap/sp,.97);d.vx*=f;d.vy*=f}
   collide6(d);d.ang=d.head;d.anim+=Math.hypot(d.vx,d.vy)*.15}
 function collide6(d){
   let nx=d.x+d.vx,ny=d.y+d.vy;if(!inPark(nx,d.y)){d.vx*=-.3;nx=d.x}if(!inPark(nx,ny)){d.vy*=-.3;ny=d.y}d.x=nx;d.y=ny;
@@ -341,7 +348,7 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
   // tricks: a full 360° turn of the nose within ~1.5 s = SPIN, a long skid = DRIFT
   {let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;k.hist.push(dh);if(k.hist.length>44)k.hist.shift();if(k.disco)k.hist.length=0;
     const sum=k.hist.reduce((a,b)=>a+b,0);if(Math.abs(sum)>=Math.PI*2&&Math.hypot(me.vx,me.vy)>.8){k.hist.length=0;trick('SPIN!',150,'#ff8fe0')}
-    if(me.slide>1.1)k.drift++;else{if(k.drift>=45)trick(k.drift>=90?'MEGA DRIFT!':'DRIFT!',k.drift>=90?200:80,'#9fd0ff');k.drift=0}}
+    if(me.slide>1.8)k.drift++;else{if(k.drift>=45)trick(k.drift>=90?'MEGA DRIFT!':'DRIFT!',k.drift>=90?200:80,'#9fd0ff');k.drift=0}}
   // drift dust behind the paws while sliding
   if(me.slide>.9&&!(tick%2))k.dust.push({x:me.x+(Math.random()*4-2),y:me.y+(Math.random()*4-2),l:28});
   for(let i=k.dust.length-1;i>=0;i--)if(--k.dust[i].l<=0)k.dust.splice(i,1);
@@ -366,7 +373,7 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
   if(k.bimm>0)k.bimm--;
   // a dog still hopping away from a bark can be run through
   if(!ghost()&&!(k.bimm>0))for(const d of k.free){if(d.kick>0)continue;const dx=me.x-d.x,dy=me.y-d.y,dd=Math.hypot(dx,dy),MIN=9;if(dd<MIN&&dd>0){const nx=dx/dd,ny=dy/dd;me.x=d.x+nx*MIN;me.y=d.y+ny*MIN;const vn=me.vx*nx+me.vy*ny;if(vn<0){me.vx-=vn*nx*1.6;me.vy-=vn*ny*1.6;d.vx+=vn*nx*.5;d.vy+=vn*ny*.5;
-    if(vn<-.6&&k.bumpCD<=0){k.bumpCD=30;tone(300,140,.08,'square',.06);shake=Math.max(shake,3);
+    if(vn<-.6&&k.bumpCD<=0){k.bumpCD=30;me.gear=Math.max(1,(me.gear||1)-2);me.gearT=0;tone(300,140,.08,'square',.06);shake=Math.max(shake,3);
       // bumping a loose dog only knocks one lap off the power-up bar; the multiplier stays
       if(k.charge>0){k.charge=Math.max(0,k.charge-1);k.pop.push({x:me.x,y:me.y-14,t:'BUMP! −1 LAP',life:55,col:'#ff8f8f'})}}}}}
   // tight squeeze: run through the gap between two dogs standing close together = extra score
@@ -466,6 +473,10 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(p.big===2){const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
     ctx.font=(p.big?'14px ':'bold 8px ')+FONT;ctx.fillStyle='#14111f';ctx.fillText(p.t,p.x+1,p.y+1);ctx.fillStyle=p.col;ctx.fillText(p.t,p.x,p.y)}
   ctx.restore();
+  // speed gear, bottom-left: six segments, the lit ones show the current gear
+  {const g=k.me.gear||1,x=6,y=H-17,sw=7;ctx.fillStyle='rgba(20,17,31,.82)';ctx.fillRect(x-3,y-11,GEARS.length*(sw+2)+5,22);
+    ctx.font='bold 8px '+FONT;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#fff6d8';ctx.fillText('SPEED '+g,x,y-9);
+    for(let i=0;i<GEARS.length;i++){const on=i<g;ctx.fillStyle=on?['#6cc04f','#9fd04a','#e8c52e','#ffa53a','#ff7a3a','#ff4a6a'][i]:'#2a2538';ctx.fillRect(x+i*(sw+2),y+1-(on?i*.5:0)|0,sw,6+(on?i*.5:0)|0)}}
   // joy, centred at the top: one long bar that fills smoothly; the score multiplier goes up to ×5
   {const bw=124,x=Math.round(W/2-bw/2),y=H-23,f=k.ego/100,jm=joyMult();
     ctx.fillStyle='rgba(20,17,31,.82)';ctx.fillRect(x-4,y-3,bw+8,27);ctx.font='bold 8px '+FONT;ctx.textBaseline='top';ctx.textAlign='left';ctx.fillStyle='#fff6d8';ctx.fillText('JOY',x,y);
