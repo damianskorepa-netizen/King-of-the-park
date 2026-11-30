@@ -19,3 +19,9 @@ Touch: on-screen joystick and tap the power-up icons.
 
 ## Source images
 `src/ketty.webp` – Ketty with the crown, cut out of the "Královna parku" still from the big game (embedded in `index.html`).
+
+## Online leaderboard (Supabase)
+1. Create a free project on supabase.com.
+2. SQL Editor → paste `supabase/schema.sql` → Run.
+3. Project Settings → API: copy the Project URL and the `anon` public key into `SB_URL` / `SB_KEY` near the top of the screens section in `index.html`.
+Without them the game keeps the top 10 in the browser only. The claude.ai artifact preview can't reach Supabase (its sandbox blocks outside requests), so the world board works on GitHub Pages / CrazyGames.

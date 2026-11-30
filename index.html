@@ -533,6 +533,19 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
 /* ---------- screens ---------- */
 // local top 10 (this browser only, until the portal login and the online board are in)
 const TOP_KEY='kotp-top10',NAME_KEY='kotp-name';
+/* ---------- online leaderboard (Supabase) ----------
+   Fill in the project URL and the public "anon" key (Supabase → Project Settings → API).
+   Empty = offline: the top 10 is kept in this browser only. The anon key is meant to be public;
+   writes go only through the submit_score() function, which rejects implausible scores. */
+const SB_URL='',SB_KEY='';
+const ONLINE=!!(SB_URL&&SB_KEY);
+let topCache=null,topState=ONLINE?'loading':'local';
+async function sbRpc(fn,body){const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(fn+' '+r.status);const t=await r.text();return t?JSON.parse(t):null}
+async function fetchTop(){if(!ONLINE)return loadTop();try{const t=await sbRpc('top_scores',{p_limit:10});topCache=(t||[]).map(x=>({name:x.name,score:x.score}));topState='online'}catch(e){topState='offline'}return topCache||loadTop()}
+function currentTop(){return ONLINE&&topCache?topCache:loadTop()}
+// refresh the board shown on screen once the online top 10 arrives
+function refreshTop(redraw){if(!ONLINE)return;fetchTop().then(()=>{if(redraw)redraw()})}
 function loadTop(){try{const t=JSON.parse(localStorage.getItem(TOP_KEY));return Array.isArray(t)?t:[]}catch(_){return[]}}
 function saveTop(t){try{localStorage.setItem(TOP_KEY,JSON.stringify(t))}catch(_){}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -557,19 +570,20 @@ function outline(c,col='#14111f'){const w=c.width,h=c.height,d=c.getContext('2d'
   const a=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]>0;for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++)if(!a(x,y)&&(a(x-1,y)||a(x+1,y)||a(x,y-1)||a(x,y+1)))g.fillRect(x+1,y+1,1,1);g.drawImage(c,1,1);return o}
 const PINKY_SRC=sideDog('pinky').toDataURL(),GOLDIE_SRC=flipH(sideDog('goldie')).toDataURL();
 
+function boardTag(){return topState==='online'?'· world':topState==='loading'?'· loading…':topState==='offline'?'· offline (this device)':'· this device'}
 function boardHTML(top,hl,n){if(!top.length)return'<p class="empty">No scores yet.<br>Be the first king of the park!</p>';
   const b=top[0],rest=top.slice(1,n);
   return`<div class="champ${hl===0?' me':''}"><span class="crown">♛</span><b>${esc(b.name)}</b><em>${num(b.score)}</em></div>
   <ol start="2">${rest.map((t,i)=>`<li class="${hl===i+1?'me':''}"><span>${esc(t.name)}</span><span>${num(t.score)}</span></li>`).join('')}</ol>`}
-function showTitle(){state='title';PK=null;const top=loadTop();
+function showTitle(fresh){state='title';PK=null;const top=currentTop();if(fresh!==false)refreshTop(()=>{if(state==='title'&&!$('screen').hidden&&$('screen').querySelector('.menu'))showTitle(false)});
   show(`<div class="menu">
     <h1>KING OF THE PARK</h1>
     <div class="hero"><img src="${PINKY_SRC}" alt="Pinky" class="side"><img src="${KETTY_SRC}" alt="Ketty, queen of the park" class="queen"><img src="${GOLDIE_SRC}" alt="Goldie" class="side"></div>
-    <div class="board"><p class="lvl">Top players</p>${boardHTML(top,-1,5)}</div>
+    <div class="board"><p class="lvl">Top players ${boardTag()}</p>${boardHTML(top,-1,5)}</div>
     <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="rules">RULES</button></div>
   </div>`)}
-function showTop(hl){state=state==='over'?'over':'title';const top=loadTop();
-  show(`<h2>Top 10 players</h2><div class="board wide">${boardHTML(top,typeof hl==='number'?hl:-1,10)}</div>
+function showTop(hl,fresh){state=state==='over'?'over':'title';const top=currentTop();if(fresh!==false&&typeof hl!=='number')refreshTop(()=>{if($('screen').querySelector('.board.wide'))showTop(hl,false)});
+  show(`<h2>Top 10 players</h2><p class="lvl">${boardTag().replace('· ','')}</p><div class="board wide">${boardHTML(top,typeof hl==='number'?hl:-1,10)}</div>
   <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="menu">MENU</button></div>`)}
 
 // rules as pictures: each card is a tiny scene drawn with the game's own sprites
@@ -600,17 +614,22 @@ function showRules(){if(!RULES)RULES=rulesCards();
   <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="menu">MENU</button></div>`)}
 
 let lastResult=null;
-function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o=>!o.pass).length,top=loadTop();
-  const rank=top.filter(t=>t.score>=score).length,qual=score>0&&rank<10;lastResult={score,rank};
+function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o=>!o.pass).length,top=currentTop();
+  const rank=top.filter(t=>t.score>=score).length,qual=score>0&&rank<10;lastResult={score,rank,laps:k.circles,seconds:Math.round(k.limit/FPS)};
   let name='';try{name=localStorage.getItem(NAME_KEY)||''}catch(_){}
   show(`<h2>Time's up!</h2><p class="stars" style="color:#ffd23a">${num(score)}</p>
   <div class="res"><span>Laps</span><span>${k.circles}</span><span>Dogs in the park</span><span>${dogs}</span></div>
   ${qual?`<p class="new">${rank===0?'NEW KING OF THE PARK!':'TOP 10! You are #'+(rank+1)}</p>
     <div class="namerow"><input id="nm" maxlength="12" placeholder="YOUR NAME" value="${esc(name)}" autocomplete="off"><button type="button" data-go="save">SAVE</button></div>`:''}
   <div class="btns"><button type="button" data-go="play">PLAY AGAIN</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="menu">MENU</button></div>`)}
-function saveName(){const inp=$('nm');if(!inp||!lastResult)return;const name=(inp.value.trim()||'KETTY').slice(0,12).toUpperCase();
-  try{localStorage.setItem(NAME_KEY,name)}catch(_){}const top=loadTop();top.push({name,score:lastResult.score});top.sort((a,b)=>b.score-a.score);const t10=top.slice(0,10);saveTop(t10);
-  const hl=t10.findIndex(t=>t.name===name&&t.score===lastResult.score);lastResult=null;showTop(hl)}
+function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;const name=(inp.value.trim().replace(/[^A-Za-z0-9 _.\-]/g,'')||'KETTY').slice(0,12).toUpperCase();
+  try{localStorage.setItem(NAME_KEY,name)}catch(_){}const res=lastResult;lastResult=null;
+  // always keep the local list too
+  const top=loadTop();top.push({name,score:res.score});top.sort((a,b)=>b.score-a.score);saveTop(top.slice(0,10));
+  if(!ONLINE){const t=loadTop();showTop(t.findIndex(t=>t.name===name&&t.score===res.score),false);return}
+  inp.disabled=true;const btn=$('screen').querySelector('[data-go=save]');if(btn)btn.textContent='SAVING…';
+  sbRpc('submit_score',{p_name:name,p_score:res.score,p_laps:res.laps,p_seconds:res.seconds})
+    .catch(()=>{topState='offline'}).then(()=>fetchTop()).then(t=>{const hl=t.findIndex(x=>x.name===name&&x.score>=res.score);showTop(hl,false)})}
 function start(){hide();score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
 function setPause(v){paused=v&&state==='play';$('pauseOv').hidden=!paused;$('pauseB').textContent=paused?'CONTINUE':'PAUSE'}
 function toggleMute(){muted=!muted;$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
