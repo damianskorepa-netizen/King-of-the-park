@@ -136,5 +136,4 @@ let t0=performance.now(),playing=true;
 function loop(now){if(playing){const t=(now-t0)/1000;render(Math.min(t,DUR));if(t>DUR)playing=false}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 document.getElementById('replay').onclick=()=>{t0=performance.now();playing=true};
-function save(t,name){playing=false;render(t);const a=document.createElement('a');a.download=name;a.href=out.toDataURL('image/png');a.click()}
 </script></body></html>
