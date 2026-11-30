@@ -228,7 +228,7 @@ function initPark(){PK={time:0,me:{x:240,y:250,vx:0,vy:0,ang:0,anim:0},ego:30,mu
 /* ---------- power-ups from the circle bar ---------- */
 const BT_LEN=()=>5*FPS,EAT_LEN=()=>6*FPS;
 // 5 circles: bullet time — everyone but Ketty moves at a third of the speed for 5 s
-function bulletTime(){const k=PK;k.bt=BT_LEN();k.banner={t:'BULLET TIME',life:110,big:false,col:'#9fd0ff'};k.flash=6;
+function bulletTime(){const k=PK;k.bt=BT_LEN();k.flash=6;
   tone(880,110,1.1,'sawtooth',.05);tone(440,55,1.2,'triangle',.07)}
 // 10 circles: buřty rain from the sky, one next to every dog; the dogs go for them and stand still while eating
 function dropFood(){const k=PK,dogs=k.free.concat(k.owners.filter(o=>!o.pass).map(o=>o.dog));
@@ -475,7 +475,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
       ctx.fillStyle=g;ctx.fillRect(x,y+11,fw,9);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x,y+11,fw,2);if(f>.97&&(tick>>3)%2){ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(x,y+11,fw,9)}}}
   // bullet time: cool blue tint and a running-out bar
   if(k.bt>0){const a=Math.min(1,k.bt/20,(BT_LEN()-k.bt)/10);ctx.fillStyle='rgba(70,110,230,'+(.13*a)+')';ctx.fillRect(0,0,W,H);
-    const g=ctx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.65);g.addColorStop(0,'rgba(10,20,60,0)');g.addColorStop(1,'rgba(10,20,60,'+(.45*a)+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    const g=ctx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.65);g.addColorStop(0,'rgba(10,20,60,0)');g.addColorStop(1,'rgba(10,20,60,'+(.3*a)+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     ctx.font='10px '+FONT;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#14111f';ctx.fillText('BULLET TIME',W/2+1,45);ctx.fillStyle='#9fd0ff';ctx.fillText('BULLET TIME',W/2,44);
     ctx.fillStyle='rgba(20,17,31,.8)';ctx.fillRect(W/2-30,56,60,3);ctx.fillStyle='#9fd0ff';ctx.fillRect(W/2-30,56,Math.round(60*k.bt/BT_LEN()),3)}
   // the circle bar on the right: fills with circles, slowly drains; 5 = bullet time, 10 = buřty from the sky
@@ -528,8 +528,8 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   // milestone: flash, confetti and a big number
   if(k.flash>0){ctx.fillStyle='rgba(255,255,255,'+(k.flash/40)+')';ctx.fillRect(0,0,W,H);if(!paused)k.flash--}
   for(let i=k.fx.length-1;i>=0;i--){const p=k.fx[i];if(!paused){p.x+=p.vx;p.y+=p.vy;p.vy+=.09;p.vx*=.99;if(--p.l<=0){k.fx.splice(i,1);continue}}ctx.globalAlpha=.6*Math.min(1,p.l/30);ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.w,p.w);ctx.globalAlpha=1}
-  if(k.banner){const b=k.banner,age=150-b.life,inn=Math.min(1,age/14),sc=(b.big?1.25:1)*(1+(1-inn)*1.6+Math.sin(age*.25)*.04);ctx.save();ctx.globalAlpha=.7*(b.life<25?b.life/25:1);ctx.translate(W/2,H/2-6);ctx.scale(sc,sc);
-    ctx.font='36px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14111f';for(const[dx,dy]of[[-2,0],[2,0],[0,-2],[0,2],[2,3],[3,3]])ctx.fillText(b.t,dx,dy);
+  if(k.banner){const b=k.banner,age=(b.l0||(b.l0=b.life))-b.life,inn=Math.min(1,age/10),sc=1+(1-inn)*.6;ctx.save();ctx.globalAlpha=.9*(b.life<25?b.life/25:1);ctx.translate(W/2,k.bt>0?66:50);ctx.scale(sc,sc);
+    ctx.font='15px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(b.t,dx,dy);
     ctx.fillStyle=b.col||'hsl('+((tick*6)%360)+',95%,65%)';ctx.fillText(b.t,0,0);ctx.restore();if(!paused&&--b.life<=0)k.banner=null}}
 
 /* ---------- screens ---------- */
