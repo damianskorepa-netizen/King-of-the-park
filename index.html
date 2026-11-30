@@ -142,6 +142,14 @@ function tone(f0,f1,dur,type='square',vol=.1,at=0){if(!AC||muted)return;const t=
 const sfx={
   hurt:()=>tone(520,80,.6,'square',.09),
   bark:()=>nafSound(),
+  // a leashed dog: low growl when Ketty comes close, a deep bark when she's too close (louder the nearer she is)
+  growl:(vol=.1)=>{if(!AC||muted)return;try{const t=AC.currentTime,D=.55+Math.random()*.2,o=AC.createOscillator(),lp=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
+    o.type='sawtooth';o.frequency.setValueAtTime(78+Math.random()*14,t);o.frequency.linearRampToValueAtTime(66,t+D);lp.type='lowpass';lp.frequency.value=420;lp.Q.value=3;
+    l.frequency.value=17+Math.random()*6;lg.gain.value=vol*.6;l.connect(lg);lg.connect(g.gain);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.08);g.gain.setValueAtTime(vol,t+D*.7);g.gain.exponentialRampToValueAtTime(.001,t+D);
+    o.connect(lp);lp.connect(g);g.connect(master);o.start(t);l.start(t);o.stop(t+D+.03);l.stop(t+D+.03)}catch(e){}},
+  bigBark:(vol=.8)=>{if(!AC||muted)return;try{if(!NAF_BUF){bakeNaf();tone(260,150,.1,'square',.08*vol);return}
+    const s=AC.createBufferSource(),g=AC.createGain();s.buffer=NAF_BUF[nafI++%3];s.playbackRate.value=.58+Math.random()*.1;g.gain.value=vol;s.connect(g);g.connect(master);s.start(AC.currentTime+.005)}catch(e){}},
   win:()=>[523,659,784,1047,0,784,1047].forEach((f,i)=>f&&tone(f,0,.2,'square',.07,i*.12)),
 };
 // a little background loop while playing: C – F – Dm – G
@@ -427,7 +435,9 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
     const d=o.dog,toMe=Math.hypot(me.x-d.x,me.y-d.y);const angry=toMe<90&&!d.food;
     if(d.kick>0){d.kick--;d.vx*=.9;d.vy*=.9;collide6(d)}else if(d.food)feedStep(d,MAX,sl);else moveDog6(d,(angry?me.x:o.x+8)-d.x,(angry?me.y:o.y+6)-d.y,(angry?2.1:1.2)*sl,(angry?.22:.12)*sl);
     const L=30,ld=Math.hypot(d.x-o.x,d.y-o.y);if(ld>L){d.x=o.x+(d.x-o.x)/ld*L;d.y=o.y+(d.y-o.y)/ld*L;d.vx*=.5;d.vy*=.5}
-    if(d.barkCD>0)d.barkCD--;if(angry&&d.barkCD<=0){d.barkCD=40;tone(260,150,.1,'square',.08);k.pop.push({x:d.x,y:d.y-8,t:'WOOF!',life:30,col:'#fff6d8'})}
+    if(d.barkCD>0)d.barkCD--;if(d.growlCD>0)d.growlCD--;
+    if(!d.food&&toMe<150&&!(d.growlCD>0)&&state==='play'){d.growlCD=34+Math.random()*12|0;sfx.growl(.05+.09*(1-toMe/150))}
+    if(angry&&d.barkCD<=0){d.barkCD=36+Math.random()*16|0;sfx.bigBark(.5+.5*(1-toMe/90));k.pop.push({x:d.x,y:d.y-8,t:'WOOF!',life:30,col:'#fff6d8'})}
     if(d.hitCD>0)d.hitCD--;if(toMe<9&&d.hitCD<=0&&!d.food&&!ghost()&&!(k.bimm>0)&&!(d.kick>0)){d.hitCD=60;const nx=(me.x-d.x)/(toMe||1),ny=(me.y-d.y)/(toMe||1);me.vx+=nx*4;me.vy+=ny*4;egoAdd(-12,me.x,me.y+12);k.mult=1;k.streak=0;sfx.hurt();shake=8}}
   for(let i=k.pop.length-1;i>=0;i--){const p=k.pop[i];p.y-=.4;if(--p.life<=0)k.pop.splice(i,1)}
   k.cx=Math.max(0,Math.min(PW-VW,me.x-VW/2));k.cy=Math.max(0,Math.min(PH-VH,me.y-VH/2))}
