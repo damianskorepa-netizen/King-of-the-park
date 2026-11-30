@@ -152,13 +152,34 @@ const sfx={
     const s=AC.createBufferSource(),g=AC.createGain();s.buffer=NAF_BUF[nafI++%3];s.playbackRate.value=.58+Math.random()*.1;g.gain.value=vol;s.connect(g);g.connect(master);s.start(AC.currentTime+.005)}catch(e){}},
   win:()=>[523,659,784,1047,0,784,1047].forEach((f,i)=>f&&tone(f,0,.2,'square',.07,i*.12)),
 };
-// a little background loop while playing: C – F – Dm – G
+// background music: "Zoomies" (E minor chiptune). It builds with the score:
+// 1 calm · 2 melody (2,500) · 3 drums (10,000) · 4 full zoomies (25,000) · 5 MEGA (50,000)
 const midi=n=>440*Math.pow(2,(n-69)/12);
-const MEL=[76,79,81,79,76,74,72,74, 76,79,81,84,83,79,81,0, 81,79,77,76,74,76,77,79, 76,74,72,74,76,74,72,0];
-const BAS=[48,0,55,0,48,0,55,55, 53,0,60,0,53,0,60,0, 50,0,57,0,50,0,57,57, 55,0,62,0,55,0,48,0];
-let mStep=0,mNext=0;
-setInterval(()=>{if(!AC||muted||state!=='play'||paused){mNext=0;return}const spb=60/170/2;if(mNext<AC.currentTime)mNext=AC.currentTime+.05;
-  while(mNext<AC.currentTime+.25){const m=MEL[mStep%32],b=BAS[mStep%32];const rel=mNext-AC.currentTime;if(m)tone(midi(m),0,spb*.85,'square',.025,rel);if(b)tone(midi(b),0,spb*1.5,'triangle',.08,rel);mNext+=spb;mStep++}},60);
+const Z_CH=[[40,[0,3,7]],[36,[0,4,7]],[38,[0,4,7]],[35,[0,4,7]]];
+const Z_MEL=[76,71,76,79,78,76,74,71,76,72,76,79,81,79,76,72,74,69,74,78,81,78,74,69,71,75,78,83,81,78,75,71];
+const Z_LV=[0,2500,10000,25000,50000],Z_BPM=132;
+let mStep=0,mNext=0,mBus=null,mNoise=null;
+function mLevel(){let l=1;for(let i=1;i<Z_LV.length;i++)if(score>=Z_LV[i])l=i+1;return l}
+function mT(type,n,t,dur,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=midi(n);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(mBus);o.start(t);o.stop(t+dur+.02)}
+function mKick(t,v=.5){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(mBus);o.start(t);o.stop(t+.2)}
+function mNz(t,f,vol,dur){const s=AC.createBufferSource(),h=AC.createBiquadFilter(),g=AC.createGain();s.buffer=mNoise;h.type='highpass';h.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(h);h.connect(g);g.connect(mBus);s.start(t);s.stop(t+dur+.02)}
+function mPlay(st,t,L,sp){const bar=st>>4,ib=st&15,e=st>>1,on8=!(st&1),[r,iv]=Z_CH[bar];
+  // bass
+  if(L>=5)mT('triangle',r+(st&1?12:0),t,sp*.22,.2);else{if(ib%4===0)mT('triangle',r,t,sp*.9,.2);if(L>=4&&ib%4===2)mT('triangle',r+12,t,sp*.4,.14)}
+  // arpeggio (16ths from level 4)
+  if(on8||L>=4){const k=L>=4?st:e;mT('sine',r+24+iv[[0,1,2,1][k%4]],t,sp*.5,.06);if(L>=5)mT('square',r+36+iv[[0,2,1,2][k%4]],t,sp*.2,.012)}
+  // lead
+  const m=Z_MEL[e];if(L>=2&&on8&&m){mT('square',m,t,sp*.9,.05);if(L>=4)mT('square',m+12,t,sp*.6,.02);if(L>=5)mT('sawtooth',m+7,t,sp*.7,.018)}
+  // drums
+  if(L>=3){if(L>=4?ib%4===0:(ib===0||ib===8))mKick(t,L>=5?.6:.5);if(L>=5&&ib%4===2&&bar%2)mKick(t,.35);
+    if(ib===4||ib===12)mNz(t,1200,.22,.12);if(L>=5&&bar===3&&ib>=12)mNz(t,1500,.16,.07);// snare roll into the loop
+    if(L>=4)mNz(t,7000,ib%4===2?.09:.045,.04);else if(ib%4===2)mNz(t,7000,.08,.04);
+    if(L>=5&&st===0)mNz(t,3000,.18,.6)}}// crash at the top of the loop
+setInterval(()=>{if(!AC||muted||state!=='play'||paused){mNext=0;return}
+  if(!mBus){mBus=AC.createGain();mBus.gain.value=.45;mBus.connect(master);const n=AC.sampleRate*.7|0;mNoise=AC.createBuffer(1,n,AC.sampleRate);const d=mNoise.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
+  const L=mLevel(),bt=PK&&PK.bt>0,sp=60/(Z_BPM*(1+(L-1)*.07)*(bt?.7:1));
+  if(mNext<AC.currentTime)mNext=AC.currentTime+.05;
+  while(mNext<AC.currentTime+.2){mPlay(mStep%64,mNext,L,sp);mNext+=sp/4;mStep++}},40);
 
 /* ---------- state ---------- */
 let state='title',paused=false,tick=0,shake=0,score=0;
