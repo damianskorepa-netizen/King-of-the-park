@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABYCAYAAABxlTA0AAAD0klEQVR4AeyZv27UQBDGJzwBoBwl/x4A0UBDESnQgRAddLTQ0dHQUVHQUiLoKBESbURDcxXiASBQJhHwAmBugnT5PDYez+3unX35onzSjGd2PPvzamI5J4Q/RQkQcFG8IgRMwIUJFC7PE0zAhQkULj/6E1x93qpQlhfG1I7GbX7UHz3g6IaXnU/AhYkTMAHHCOicRdnVGFPbxnP7a3mCc0NKqUfAKfR6rCXgHpBSUgYHuLr/pkLZzWFMbRuX5w8Fdaf6ICiMHdqNAnkvDA5w3u2tvhoBF34GBDw0wJunzlVdSu134/W9DZTOWdTk3WOpaWtXJqDpoyuCentJBCWv7gpq+vuloOzeUvfDE5xK0FlPwA6g1DABpxJ01ruA7Ux6v7MjXbL5zv0bYZy3atfm7Wz+7t9+JjX92JV90NXLFwXVuIG5gLlq272l7scFbPr5r8tAOwECbueS7SoBZ0PZXqgB2M4cO5N0TnXJ5tt67W0cXbUz19bDd9hD+2hpFsvuzd4/up8G4CxdssicAAHPUZQxCLgM13nV7IBzzzBbb975gsaZzQuC8srY+0dncnbAXsPHLU7AhZ84AS8b8MHPbxuom9vbgpp++iKo1P7se6Wdcbb+r+8fBWXjnr938FVQnfmzIM5rtW/duC6oWUrnL09wJ570IAGnM+ysQMCdeNKDLmCcx2rjPFYb57HatiXvPdLOXJtv61kf57HaNr5q3wW86gbHfn8CLvwECXhogHUOo3QOo3QOo2z/dsZa3+av2t978ERQ1Z9KUMhCbdsvT7Alktkn4MxAbTkCtkQy+2HA3reD5JnqbPDk2WvSJWe5G8a/H2pPXjwVlM5ZlFcwDNgryHidAAHXeWT3CDg70npBF/CqZ2693fF5LuDxbWlYHRNw4edBwOsGWN8tUbn3h7XVzl0/Wo8nOEosmE/AQWDRdAKOEgvm/wMcXJSSXvpbRen60b0vHXC0wbHnE3DhJ0jAQwMcnXGT0+cF5e0Hc/vY0XpePv5/UW389qu2t97GeYItkcw+AWcGassRsCWS2XcB69xB2bmYuZ9GOby32o2EgV9wAQ+8/8G3R8CFH9EaAy5Mrmd5Au4JatE0Al6UXM91BNwT1KJpBLwouZ7rsgPW/4OhvD4wV20v34trDVTufK+ejWcHbG9w3H0CLnwCCHhogPV7AMp+m9BvqCjMVTuab/evNVDRetF8e/+ozxMcJRbMJ+AgsGh6ZsDR269/fjJgnIdttkXYloPXbL7n49o2265vy8FrNj/VTwac2sC6ryfgwk+YgAm4MIHC5XmCCwP+CwAA//+DYc/pAAAABklEQVQDAEZSYN5jswIlAAAAAElFTkSuQmCC">
 <title>Queen of the Park – Bichon Games</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#16131f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Queen Park">
 <meta name="description" content="Run circles around the dogs in the park, beat Pinky and Goldie and become the Queen of the Park. A pixel score game by Bichon Games.">
 <meta property="og:site_name" content="Bichon Games">
 <meta property="og:title" content="Queen of the Park – Bichon Games">
@@ -115,7 +120,8 @@ body:not(.playing) #joy{display:none}
   #bar button{opacity:.75;font-size:14px;padding:2px 8px}
 }
 /* outside a round: no pause/restart, and a big FULLSCREEN button */
-body:not(.playing) #pauseB,body:not(.playing) #restartB{display:none}
+body:not(.playing) #pauseB,body:not(.playing) #restartB,body.playing #installB{display:none}
+#bar #installB{background:#6cc04f;color:#14111f}
 body:not(.playing) #bar #fs{background:var(--burt);color:#1a1626;font-size:22px;padding:5px 18px;opacity:1;box-shadow:0 3px 0 #8a4f16;animation:fsPulse 1.6s ease-in-out infinite}
 @keyframes fsPulse{50%{transform:scale(1.08)}}
 @media (pointer:coarse){body:not(.playing) #bar{right:auto;left:max(8px,env(safe-area-inset-left,0px));flex-wrap:nowrap}body:not(.playing) .ov{padding-top:calc(2cqw + 40px)}}
@@ -131,7 +137,7 @@ body:not(.playing) #bar #fs{background:var(--burt);color:#1a1626;font-size:22px;
   <div id="pauseOv" class="ov" hidden><b>PAUSED</b><small>P or click to continue</small></div>
 </div>
 <div id="bar">
-  <button id="fs" type="button">FULLSCREEN</button><button id="mute" type="button">SOUND: ON</button><button id="pauseB" type="button">PAUSE</button><button id="restartB" type="button">RESTART</button>
+  <button id="installB" type="button" hidden>INSTALL APP</button><button id="fs" type="button">FULLSCREEN</button><button id="mute" type="button">SOUND: ON</button><button id="pauseB" type="button">PAUSE</button><button id="restartB" type="button">RESTART</button>
   <span id="help"><kbd>←↑↓→</kbd> / <kbd>WASD</kbd> run · <kbd>P</kbd> pause · <kbd>M</kbd> sound · <kbd>R</kbd> restart</span>
 </div>
 
@@ -814,6 +820,22 @@ function render(){ctx.setTransform(SC,0,0,SC,0,0);ctx.imageSmoothingEnabled=fals
 function frame(t){requestAnimationFrame(frame);if(!last)last=t;acc+=Math.min(100,t-last);last=t;
   while(acc>=STEP){acc-=STEP;if(state==='play'&&!paused){tick++;updatePark()}else if(!paused)tick++}
   render()}
+// ---------- install as an app (PWA) ----------
+// the installed app always loads the newest version when online; scores stay in the phone's storage
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let installEv=null;
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(!STANDALONE)$('installB').hidden=false});
+addEventListener('appinstalled',()=>{installEv=null;$('installB').hidden=true});
+if(IOS&&!STANDALONE&&TOUCH)$('installB').hidden=false;
+$('installB').addEventListener('click',e=>{e.currentTarget.blur();
+  if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;$('installB').hidden=true});return}
+  show(`<h2 class="sm">Install the app</h2><div class="howto" style="grid-template-columns:1fr;max-width:70cqw">
+    <section class="ht"><img class="px big" src="${KETTY_PIX}" alt=""><div><b>${IOS?'iPhone / iPad':'Phone'}</b>
+    ${IOS?'<p>1. Tap the <em>Share</em> button (square with an arrow) in Safari.</p><p>2. Choose <em>Add to Home Screen</em>.</p><p>3. Start Queen of the Park from its icon – full screen, your scores stay.</p>'
+      :'<p>Open the browser menu (⋮) and choose <em>Install app</em> or <em>Add to Home screen</em>. Then start the game from its icon.</p>'}</div></section></div>
+    <div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button></div>`)});
 showTitle();requestAnimationFrame(frame);
 })();
 </script>
