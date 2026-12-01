@@ -116,6 +116,7 @@ body:not(.playing) #joy{display:none}
 @media (pointer:coarse) and (orientation:portrait){
   body{position:absolute;top:0;left:0;width:100vh;width:100dvh;height:100vw;padding:0;gap:0;background:#000;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
   #wrap{width:min(100dvh,calc(100vw*(var(--ar))));box-shadow:none}
+  #introC{width:min(100dvh,calc(100vw*16/9))!important}#studioLogo{width:min(44dvh,70vw)!important}/* the intro too: sizes swap because the page is turned */
   #bar{position:absolute;top:4px;right:6px;z-index:5}
   #bar button{opacity:.75;font-size:14px;padding:2px 8px}
 }
