@@ -536,12 +536,17 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
       if(dd<2){if(o.roam){o.roam=Math.random()<.4?parkSpot():null;if(!o.roam){let b=0,bd=1e9;k.pathPts.forEach((p,j)=>{const q=Math.hypot(p[0]-o.x,p[1]-o.y);if(q<bd){bd=q;b=j}});o.wp=Math.max(k.wpMin,Math.min(k.wpMax,b))}}
         else{o.wp+=o.dir;if(o.wp>k.wpMax||o.wp<k.wpMin){o.dir*=-1;o.wp+=o.dir*2}}}
       else{o.x+=dx/dd*.45*sl;o.y+=dy/dd*.45*sl;o.ang=Math.atan2(dy,dx)}}
-    const d=o.dog,toMe=Math.hypot(me.x-d.x,me.y-d.y);const angry=toMe<90&&!d.food;
-    if(d.kick>0){d.kick--;d.vx*=.9;d.vy*=.9;collide6(d)}else if(d.food)feedStep(d,MAX,sl);else moveDog6(d,(angry?me.x:o.x+8)-d.x,(angry?me.y:o.y+6)-d.y,(angry?2.1:1.2)*sl,(angry?.22:.12)*sl);
-    const L=30,ld=Math.hypot(d.x-o.x,d.y-o.y);if(ld>L){d.x=o.x+(d.x-o.x)/ld*L;d.y=o.y+(d.y-o.y)/ld*L;d.vx*=.5;d.vy*=.5}
+    const d=o.dog,toMe=Math.hypot(me.x-d.x,me.y-d.y);const angry=toMe<120&&!d.food;
+    if(d.kick>0){d.kick--;d.vx*=.9;d.vy*=.9;collide6(d)}else if(d.food)feedStep(d,MAX,sl);else moveDog6(d,(angry?me.x:o.x+8)-d.x,(angry?me.y:o.y+6)-d.y,(angry?2.3:1.2)*sl,(angry?.26:.12)*sl);
+    const L=30,ld=Math.hypot(d.x-o.x,d.y-o.y);
+    // a dog that wants Ketty drags its owner along on the tight leash (the owner digs in, so it's slower than the dog)
+    if(ld>L-1&&angry&&!(d.kick>0)){const px=(d.x-o.x)/ld,py=(d.y-o.y)/ld,pull=(.55+.35*(1-toMe/120))*sl,nx=o.x+px*pull,ny=o.y+py*pull;
+      if(inParkM(nx,ny,8)){o.x=nx;o.y=ny}o.ang=Math.atan2(py,px);o.tug=(o.tug||0)+1;if(!(o.tug%9))k.dust.push({x:o.x-px*4,y:o.y-py*4+3,l:14});
+      if(o.tug%90===45)k.pop.push({x:o.x,y:o.y-12,t:['HEY!','STOP!','NO!','SIT!'][Math.random()*4|0],life:35,col:'#ffd0b0'})}else o.tug=0;
+    if(ld>L){d.x=o.x+(d.x-o.x)/ld*L;d.y=o.y+(d.y-o.y)/ld*L;d.vx*=.5;d.vy*=.5}
     if(d.barkCD>0)d.barkCD--;if(d.growlCD>0)d.growlCD--;
     if(!d.food&&toMe<150&&!(d.growlCD>0)&&state==='play'){d.growlCD=34+Math.random()*12|0;sfx.growl(.05+.09*(1-toMe/150))}
-    if(angry&&d.barkCD<=0){d.barkCD=36+Math.random()*16|0;sfx.bigBark(.5+.5*(1-toMe/90));k.pop.push({x:d.x,y:d.y-8,t:'WOOF!',life:30,col:'#fff6d8'})}
+    if(angry&&d.barkCD<=0){d.barkCD=16+Math.random()*12|0;sfx.bigBark(.5+.5*(1-toMe/120));k.pop.push({x:d.x+(Math.random()-.5)*6,y:d.y-8,t:['WOOF!','WOOF!','RUFF!','GRR!'][Math.random()*4|0],life:26,col:'#fff6d8'})}
     if(d.hitCD>0)d.hitCD--;if(toMe<9&&d.hitCD<=0&&!d.food&&!ghost()&&!(k.bimm>0)&&!(d.kick>0)){d.hitCD=60;const nx=(me.x-d.x)/(toMe||1),ny=(me.y-d.y)/(toMe||1);me.vx+=nx*4;me.vy+=ny*4;egoAdd(-12,me.x,me.y+12);k.mult=1;k.streak=0;sfx.hurt();shake=8}}
   for(let i=k.pop.length-1;i>=0;i--){const p=k.pop[i];p.y-=.4;if(--p.life<=0)k.pop.splice(i,1)}
   k.cx=Math.max(0,Math.min(PW-VW,me.x-VW/2));k.cy=Math.max(0,Math.min(PH-VH,me.y-VH/2))}
