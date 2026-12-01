@@ -60,7 +60,9 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .bdr{display:grid;grid-template-columns:6cqw 24cqw 1fr 14cqw;align-items:center;gap:1.5cqw;transition:opacity .2s}
 .bdr img{width:6cqw;height:3.4cqw;object-fit:contain}.bdr img.px{image-rendering:pixelated}
 .bdt{font-size:2.1cqw;line-height:1;text-align:left;color:#e8e3ff}.bdv{font-size:2.8cqw;text-align:right;font-variant-numeric:tabular-nums}
-.bdb{height:2cqw;background:#2a2538;display:block}.bdb i{display:block;height:100%}
+.bdb{height:2cqw;background:#2a2538;display:flex}.bdb i{display:block;height:100%}.bdb i.m{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.bdt em{font-style:normal;color:#a49fc0;font-size:.85em}
+.bdkey{margin:.3cqw 0 0;font-size:1.6cqw;color:#a49fc0}.bdkey i{display:inline-block;width:2.4cqw;height:1.2cqw;background:#9fe07a;vertical-align:middle;margin:0 .4cqw 0 1.2cqw}.bdkey i.m{background:color-mix(in srgb,#9fe07a 45%,#fff)}
 .bdtot{margin:0;font-size:2.8cqw;color:#a49fc0;letter-spacing:.1em}.bdtot span{font-size:4.6cqw;color:#ffd23a;margin-left:2cqw;display:inline-block;transition:transform .25s}
 .bdtot.pop span{transform:scale(1.15)}
 .namerow{display:flex;gap:1.5cqw;align-items:center}
@@ -255,7 +257,7 @@ function spawnDog(){const k=PK,n=k.joined++;
     const d=newDog6(x,24,DOG_COLS[n%DOG_COLS.length],dogSpeed(n));[d.tx,d.ty]=parkSpot();d.t=200;d.poopCD=400+Math.random()*700|0;d.squat=0;d.ang=Math.PI/2;k.free.push(d);
     k.pop.push({x,y:36,t:'NEW DOG!',life:80,col:'#9fe0ff'})}
   tone(523,0,.08,'square',.05);tone(784,0,.12,'square',.05,.08)}
-function initPark(){PK={bd:{laps:0,leash:0,pinky:0,goldie:0,drift:0,spin:0,trick:0},time:0,me:{x:240,y:250,vx:0,vy:0,ang:0,anim:0},ego:30,mult:1,streak:0,outT:0,pop:[],circles:0,joined:1,
+function initPark(){PK={bd:{},time:0,me:{x:240,y:250,vx:0,vy:0,ang:0,anim:0},ego:30,mult:1,streak:0,outT:0,pop:[],circles:0,joined:1,
   free:[],owners:[],passT:30*60,poo:[],pathPts:parkPath(),cx:0,cy:0,dust:[],fx:[],shown:0,bump:0,ms:0,banner:null,flash:0,limit:ROUND,tpop:0,charge:0,u5:0,bt:0,trail:[],food:[],cflash:0,slipT:0,tmin:0,tReady:0,tor:0,barks:0,wave:0,bimm:0,dReady:0,disco:null,away:[],hist:[],drift:0,bumpCD:0,sqCD:0};
   // owners only walk the middle part of the path, away from the park edges
   const ok=PK.pathPts.map(p=>inParkM(p[0],p[1],40));PK.wpMin=ok.indexOf(true);PK.wpMax=ok.lastIndexOf(true);
@@ -276,7 +278,9 @@ function dropFood(){const k=PK,dogs=k.free.concat(k.owners.filter(o=>!o.pass).ma
 function feedStep(d,MAX,sl){const f=d.food;
   if(f.z>0||d.eat>0){moveDog6(d,0,0,1,0);if(d.eat>0){f.left=d.eat/EAT_LEN();if(!(d.eat%40))tone(300+Math.random()*80,200,.05,'triangle',.04);if(--d.eat<=0){d.food=null;f.gone=1}}return}
   moveDog6(d,f.x-d.x,f.y-d.y,MAX*.8*sl,.2*sl);if(Math.hypot(f.x-d.x,f.y-d.y)<7){d.eat=EAT_LEN();d.ang=Math.atan2(f.y-d.y,f.x-d.x)}}
-function trick(name,base,col,cat='trick'){const k=PK,me=k.me,pts=Math.round(base*k.mult*joyMult()/10)*10;k.bd[cat]+=Math.min(pts,Math.round(base/10)*10);
+// round summary bookkeeping per category: base points, points with multipliers, how many times
+function bdAdd(cat,base,pts,n=0){const b=PK.bd[cat]||(PK.bd[cat]={b:0,p:0,n:0});b.b+=base;b.p+=pts;b.n+=n}
+function trick(name,base,col,cat='trick'){const k=PK,me=k.me,pts=Math.round(base*k.mult*joyMult()/10)*10;bdAdd(cat,Math.min(pts,Math.round(base/10)*10),pts);
   k.pop.push({x:me.x,y:me.y-28,t:name,life:70,col,big:2,rot:(Math.random()-.5)*.3});addScore(pts,me.x+2,me.y-14);egoAdd(1.5);
   tone(1046,1568,.1,'square',.05);tone(1568,2093,.1,'square',.04,.06)}
 // Pinky circles Ketty tightly; a full lap around us costs joy and a lap off the power-up bar, then she rests a moment
@@ -436,7 +440,7 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
         egoAdd(4*k.mult*g);
         // radost makes every circle worth more: up to ×3 at full radost
         // a lap around a dog on a leash is riskier, so it pays double
-        const lb=(100+(g>1?150:0))*g*(d.leash?2:d.rival?3:1),pts=Math.round(lb*k.mult*joyMult()/10)*10;k.bd[d.rival?(d.kind==='disco'?'goldie':'pinky'):d.leash?'leash':'laps']+=Math.min(pts,lb);if(d.rival){k.pop.push({x:me.x,y:me.y-40,t:d.name+' LAP ×3!',life:70,col:'rgb('+d.rcol+')',big:2,rot:(Math.random()-.5)*.3});if(!d.flee){d.flee=2*FPS;d.racc=0;d.rlast=null;
+        const lb=(100+(g>1?150:0))*g*(d.leash?2:d.rival?3:1),pts=Math.round(lb*k.mult*joyMult()/10)*10;bdAdd(d.rival?(d.kind==='disco'?'goldie':'pinky'):d.leash?'leash':'laps',Math.min(pts,lb),pts,1);if(d.rival){k.pop.push({x:me.x,y:me.y-40,t:d.name+' LAP ×3!',life:70,col:'rgb('+d.rcol+')',big:2,rot:(Math.random()-.5)*.3});if(!d.flee){d.flee=2*FPS;d.racc=0;d.rlast=null;
           if(d.kind==='disco'){if(!k.dReady&&!k.disco){k.dReady=1;k.pop.push({x:me.x,y:me.y-56,t:'DISCO SPIN READY!',life:90,col:'#ffd23a',big:2,rot:0});tone(1568,2093,.2,'square',.05,.15)}}
           else if(!k.tReady&&k.tor<=0){k.tReady=1;k.pop.push({x:me.x,y:me.y-56,t:'TORNADO READY!',life:90,col:'#ff5fa8',big:2,rot:0});tone(1568,2093,.2,'square',.05,.15)}}}if(d.leash)k.pop.push({x:me.x,y:me.y-40,t:'LEASH LAP ×2!',life:70,col:'#ff9a6a',big:2,rot:(Math.random()-.5)*.3});addScore(pts,me.x,me.y-16);k.circles++;k.streak++;k.mult=Math.min(5,k.mult+1);
         if(g>1){k.pop.push({x:me.x-18,y:me.y-30,t:'GROUP ×'+g+'!',life:70,col:'#ffb84a'});shake=Math.max(shake,3+g)}
@@ -665,23 +669,28 @@ function showRules(){if(!RULES)RULES=rulesCards();
   <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="menu">MENU</button></div>`)}
 
 let lastResult=null;
-const BD_ROWS=[['laps','Laps around dogs','#9fe07a'],['leash','Dogs on a leash','#ff9a6a'],['pinky','Pinky','#ff5fa8'],['goldie','Goldie','#ffd23a'],
-  ['drift','Drifts','#9fd0ff'],['spin','Spins & disco','#c879ff'],['trick','Tricks','#fff6d8'],['mult','Joy & combo bonus','#ffb84a']];
+const BD_ROWS=[['laps','Dog laps','#9fe07a'],['leash','Dogs on a leash','#ff9a6a'],['pinky','Pinky','#ff5fa8'],['goldie','Goldie','#ffd23a'],
+  ['drift','Drifts','#9fd0ff'],['spin','Spins & disco','#c879ff'],['trick','Tricks','#fff6d8']];
 let BD_ICONS=null;
 function bdIcons(){if(BD_ICONS)return BD_ICONS;if(!RULES)RULES=rulesCards();
   const spin=icon((w,h)=>{ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.strokeStyle=['#c879ff','#ff8fe0','#9fe0ff'][i];ctx.beginPath();ctx.arc(w/2,h/2,7+i*5,i*1.9,i*1.9+Math.PI*1.4);ctx.stroke()}}),
     drift=icon((w,h)=>{ctx.fillStyle='#9fd0ff';for(let i=0;i<4;i++){ctx.globalAlpha=.3+i*.2;ctx.fillRect(8+i*9,30-i*5,16,3)}ctx.globalAlpha=1;ctx.fillStyle='#fff6d8';ctx.fillRect(42,10,12,8)}),
     mult=icon((w,h)=>{ctx.font='bold 30px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14111f';ctx.fillText('×5',w/2+2,h/2+2);ctx.fillStyle='#ffb84a';ctx.fillText('×5',w/2,h/2)});
   BD_ICONS={laps:RULES[0][0],leash:RULES[3][0],pinky:PINKY_SRC,goldie:GOLDIE_SRC,drift,spin,trick:RULES[8][0],mult};return BD_ICONS}
-function showSummary(){state='over';const k=PK,bd={...k.bd};let base=0;for(const v of Object.values(bd))base+=v;bd.mult=Math.max(0,score-base);
-  const ic=bdIcons(),rows=BD_ROWS.filter(([id])=>bd[id]>0||id==='laps'),max=Math.max(1,...rows.map(([id])=>bd[id]));
-  show(`<h2 class="sm">Round summary</h2><div class="bd">${rows.map(([id,t,c])=>`<div class="bdr" data-id="${id}"><img src="${ic[id]}" alt=""${id==='pinky'||id==='goldie'?' class="px"':''}><span class="bdt">${t}</span>
-    <span class="bdb"><i style="background:${c};width:0"></i></span><span class="bdv" style="color:${c}">0</span></div>`).join('')}</div>
+function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[id]=k.bd[id]||{b:0,p:0,n:0});
+  const ic=bdIcons(),rows=BD_ROWS.filter(([id])=>bd[id].p>0||id==='laps'),max=Math.max(1,...rows.map(([id])=>bd[id].p)),
+    cnt=id=>['laps','leash','pinky','goldie'].includes(id)?`<em>×${bd[id].n}</em>`:'';
+  show(`<h2 class="sm">Round summary</h2><div class="bd">${rows.map(([id,t,c])=>`<div class="bdr" data-id="${id}"><img src="${ic[id]}" alt=""${id==='pinky'||id==='goldie'?' class="px"':''}><span class="bdt">${t} ${cnt(id)}</span>
+    <span class="bdb"><i style="background:${c};width:0"></i><i class="m" style="background:color-mix(in srgb,${c} 45%,#fff);width:0"></i></span><span class="bdv" style="color:${c}">0</span></div>`).join('')}</div>
+    <p class="bdkey"><i></i> base points <i class="m"></i> extra from joy &amp; combo</p>
     <p class="bdtot">TOTAL <span>0</span></p><div class="btns"><button type="button" data-go="next">CONTINUE</button></div>`);
   const els=[...$('screen').querySelectorAll('.bdr')],tot=$('screen').querySelector('.bdtot span'),ROW=Math.round(FPS*.55);let f=0,done=false;
   els.forEach(e=>e.style.opacity=.25);
   function step(){if(done||!$('screen').querySelector('.bd'))return;f++;const i=Math.floor(f/ROW),p=Math.min(1,(f%ROW)/(ROW*.8));let sum=0;
-    els.forEach((e,j)=>{const id=e.dataset.id,v=bd[id],q=j<i?1:j===i?p:0;if(q>0)e.style.opacity=1;e.querySelector('i').style.width=(v/max*100*q)+'%';e.querySelector('.bdv').textContent=num(Math.round(v*q/10)*10);sum+=v*q});
+    els.forEach((e,j)=>{const v=bd[e.dataset.id],q=j<i?1:j===i?p:0,[a,m]=e.querySelectorAll('.bdb i');if(q>0)e.style.opacity=1;
+      // base part first, then the multiplier part grows on in a lighter shade
+      const qb=Math.min(1,q*2),qm=Math.max(0,q*2-1);a.style.width=(v.b/max*100*qb)+'%';m.style.width=((v.p-v.b)/max*100*qm)+'%';
+      const shown=v.b*qb+(v.p-v.b)*qm;e.querySelector('.bdv').textContent=num(Math.round(shown/10)*10);sum+=shown});
     tot.textContent=num(i>=els.length?score:Math.round(sum/10)*10);if(i<els.length&&f%ROW===1)tone(523+i*90,0,.09,'square',.05);
     if(i>=els.length){done=true;tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
   requestAnimationFrame(step);
