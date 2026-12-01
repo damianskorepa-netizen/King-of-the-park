@@ -347,15 +347,15 @@ function moveDog6(d,ix,iy,maxS,accS){const len=Math.hypot(ix,iy);
 // Ketty's speed gears: holding a direction shifts up (1…6), letting go or bumping shifts down.
 // More inertia than the dogs: the grip is weak, so a slide keeps going and only throttle pulls her round.
 const GEARS=[.55,.68,.8,.92,1.05,1.2],GEAR_UP=34,GEAR_DOWN=16;
-function moveMe6(d,ix,iy,maxS){const len=Math.hypot(ix,iy);if(d.head===undefined)d.head=d.ang||0;if(!d.gear){d.gear=1;d.gearT=0}
+function moveMe6(d,ix,iy,maxS,slip){const len=Math.hypot(ix,iy);if(d.head===undefined)d.head=d.ang||0;if(!d.gear){d.gear=1;d.gearT=0}
   if(len>0){if(d.gear<GEARS.length&&++d.gearT>=GEAR_UP){d.gear++;d.gearT=0}}
   else if(d.gear>1&&++d.gearT>=GEAR_DOWN){d.gear--;d.gearT=0}
   const gm=GEARS[d.gear-1],top=d.gear/GEARS.length;
-  if(len>0){const ta=Math.atan2(iy,ix);let da=ta-d.head;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const tr=.24-.08*top;d.head+=Math.max(-tr,Math.min(tr,da));
-    const acc=.2+.06*d.gear;if(Math.hypot(d.vx,d.vy)<maxS*GEARS[d.gear-1]){d.vx+=Math.cos(d.head)*acc;d.vy+=Math.sin(d.head)*acc}}
+  if(len>0){const ta=Math.atan2(iy,ix);let da=ta-d.head;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const tr=(.24-.08*top)*(slip?.4:1);d.head+=Math.max(-tr,Math.min(tr,da));
+    const acc=(.2+.06*d.gear)*(slip?.35:1);if(Math.hypot(d.vx,d.vy)<maxS*GEARS[d.gear-1]){d.vx+=Math.cos(d.head)*acc;d.vy+=Math.sin(d.head)*acc}}
   const hx=Math.cos(d.head),hy=Math.sin(d.head);let vf=d.vx*hx+d.vy*hy,vl=-d.vx*hy+d.vy*hx;
   // grip: with throttle the side slide dies slowly, without it she just keeps sliding
-  if(len>0){vf*=.996;vl*=.968-.012*top}else{vf*=.986;vl*=.988}
+  if(slip){vf*=.999;vl*=.997}else if(len>0){vf*=.996;vl*=.968-.012*top}else{vf*=.986;vl*=.988}
   d.vx=hx*vf-hy*vl;d.vy=hy*vf+hx*vl;d.slide=Math.abs(vl);
   const cap=maxS*gm,sp=Math.hypot(d.vx,d.vy);if(sp>cap){const f=Math.max(cap/sp,.97);d.vx*=f;d.vy*=f}
   collide6(d);d.ang=d.head;d.anim+=Math.hypot(d.vx,d.vy)*.15}
@@ -390,7 +390,7 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
     k.pop.push({x:d.x,y:40,t:d.name+' IS BACK!',life:90,col:'rgb('+d.rcol+')',big:2,rot:0});tone(1760,1320,.12,'square',.05)}
   // disco spin: Ketty runs a big circle (radius ~64 px, six or seven big dogs across) at full speed
   if(k.disco){const v=MAX*1.5,w=v/64;me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
-  else moveMe6(me,(keys6.r-keys6.l)+joyV.x,(keys6.d-keys6.u)+joyV.y,MAX*1.5*(k.slipT>0?.4:1));
+  else moveMe6(me,(keys6.r-keys6.l)+joyV.x,(keys6.d-keys6.u)+joyV.y,MAX*1.5,k.slipT>0);
   if(k.disco){const dc=k.disco;let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;dc.acc+=Math.abs(dh);dc.t++;
     if(dc.acc>=Math.PI*2){dc.acc-=Math.PI*2;dc.turns++;const base=[600,1000][dc.turns-1];trick(dc.turns<2?'DISCO TURN!':'DISCO FEVER!',base,['#9fe0ff','#ff5fa8'][dc.turns-1],'spin');
       if(dc.turns>=2){k.disco=null;k.hist.length=0;shake=Math.max(shake,6)}}
@@ -416,8 +416,8 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
     if(!inParkM(d.x,d.y,30)&&!inParkM(d.tx,d.ty,50))[d.tx,d.ty]=parkSpot();
     moveDog6(d,d.tx-d.x,d.ty-d.y,MAX*d.spd*.75*sl,.12*sl)}
   for(let i=k.poo.length-1;i>=0;i--){const p=k.poo[i];p.t++;if(p.t>1800){k.poo.splice(i,1);continue}
-    if(Math.hypot(me.x-p.x,me.y-p.y)<6){// stepping in a pile costs no score: it just slows Ketty down for a second
-      k.poo.splice(i,1);k.slipT=FPS;me.vx*=.4;me.vy*=.4;k.pop.push({x:me.x,y:me.y-12,t:'YUCK! SLOWED',life:50,col:'#c08a4a'});tone(220,110,.25,'triangle',.07);shake=3;
+    if(Math.hypot(me.x-p.x,me.y-p.y)<6){// stepping in a pile costs no score: Ketty slides on it for a second – almost no grip, wide turns
+      k.poo.splice(i,1);k.slipT=FPS;k.pop.push({x:me.x,y:me.y-12,t:'YUCK! SLIPPY!',life:50,col:'#c08a4a'});tone(220,110,.25,'triangle',.07);shake=3;
       for(let j=0;j<8;j++)k.dust.push({x:p.x+(Math.random()*8-4),y:p.y+(Math.random()*8-4),l:28,poo:1})}}
   // free dogs are solid: bumping into one bounces us off, and a real crash ends the multiplier
   if(k.bumpCD>0)k.bumpCD--;
@@ -669,7 +669,7 @@ function rulesCards(){const G='#ffe27a';return[
   [icon((w,h)=>{ctx.fillStyle='#2a2538';ctx.fillRect(8,6,8,32);ctx.fillStyle='#6cc04f';ctx.fillRect(8,22,8,16);ctx.fillStyle='#e8b52e';ctx.fillRect(8,14,8,8);label('5',24,22,'#9fd0ff');label('10',22,8,'#ff9a6a',8);label('SLOW-MO',44,22,'#9fd0ff',7);label('SAUSAGE',46,8,'#ff9a6a',7)}),'LAPS bar','5 = bullet time, 10 = sausage rain'],
   [icon((w,h)=>{const g=ctx.createLinearGradient(6,0,58,0);g.addColorStop(0,'#6cc04f');g.addColorStop(.5,'#e8c52e');g.addColorStop(1,'#ff4a6a');ctx.fillStyle='#2a2538';ctx.fillRect(6,18,52,9);ctx.fillStyle=g;ctx.fillRect(6,18,40,9);label('JOY',14,9,'#fff6d8',8);label('×5',54,9,G)}),'Joy','multiplies the score up to ×5'],
   [icon((w,h)=>{ME(18,24,.6);arc(18,24,9,0,5.4,'#ff8fe0',1);DOG(40,14);DOG(42,34,'#d8c08a');ctx.strokeStyle='#9fe07a';ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(30,24);ctx.lineTo(56,24);ctx.stroke();ctx.setLineDash([]);label('SPIN DRIFT',32,6,'#ff8fe0',7);label('SQUEEZE',50,42,'#9fe07a',7)}),'Tricks','spin, drift, squeeze between dogs'],
-  [icon((w,h)=>{ctx.fillStyle='#6b4423';ctx.fillRect(12,24,7,2);ctx.fillRect(13,22,5,2);ctx.fillStyle='#8a5a30';ctx.fillRect(14,20,3,2);label('slow',16,36,'#c08a4a',7);DOG(44,20);ME(36,22,0);label('−1 LAP',46,36,'#ff8f8f',7)}),'Avoid','piles slow you, bumps cost a lap'],
+  [icon((w,h)=>{ctx.fillStyle='#6b4423';ctx.fillRect(12,24,7,2);ctx.fillRect(13,22,5,2);ctx.fillStyle='#8a5a30';ctx.fillRect(14,20,3,2);label('slip',16,36,'#c08a4a',7);DOG(44,20);ME(36,22,0);label('−1 LAP',46,36,'#ff8f8f',7)}),'Avoid','piles make you slip, bumps cost a lap'],
 ]}
 function tornadoMini(cx,cy,on){for(let i=0;i<3;i++)arc(cx,cy,3+i*2.6,i*1.7,i*1.7+Math.PI*1.35,i%2?(on?'#ffd0e8':'#a49fc0'):(on?'#ff5fa8':'#7a7694'))}
 function discoMini(cx,cy,on){for(let yy=-6;yy<=6;yy+=2)for(let xx=-6;xx<=6;xx+=2){if(xx*xx+yy*yy>40)continue;ctx.fillStyle=(xx+yy)&2?'#ffd23a':'#c8901a';ctx.fillRect(cx+xx-1,cy+yy,2,2)}}
@@ -685,7 +685,7 @@ function showRules(){if(!RULES)RULES=rulesCards();const ic=n=>`<img src="${RULES
   ${sec('<div class="woof">WOOF!</div>','Bark','<p>One bark per lap (max 5). Dogs nearby <em>hop away</em> and you can run through them, Pinky and Goldie <em>lose their lap</em>, eating dogs drop their sausage.</p>')}
   ${sec(ic(6),'LAPS bar','<p>Fills with laps. <em>5</em> = bullet time: everyone else slows down. <em>10</em> = sausage rain: dogs stop to eat – easy laps! A bump with a dog costs one bar.</p>')}
   ${sec(ic(7),'How to get a big score','<ul><li><em>Keep JOY up</em> – it multiplies everything up to ×5 and fades when you stop.</li><li><em>Combo</em> grows ×1 … ×5 with each lap. A bite from a leashed dog resets it.</li><li><em>Loop groups</em> – one loop around several dogs pays for each of them.</li><li><em>Leashed dogs ×2</em>, <em>Pinky &amp; Goldie ×3</em>.</li><li><em>Switch direction</em> between laps, <em>drift</em>, <em>spin</em> and <em>squeeze</em> between two dogs.</li></ul>','wide')}
-  ${sec(ic(9),'Avoid','<p>Poop slows you for a second. Bumping a dog costs a LAPS bar and two speed gears.</p>')}
+  ${sec(ic(9),'Avoid','<p>Poop is slippery: for a second you slide and only make wide turns. Bumping a dog costs a LAPS bar and two speed gears.</p>')}
   </div><p class="lvl more">▼ scroll for more</p><div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button><button type="button" data-go="play">PLAY</button></div>`);
   const h=$('screen').querySelector('.howto'),m=$('screen').querySelector('.more');h.onscroll=()=>{m.style.visibility=h.scrollTop+h.clientHeight>=h.scrollHeight-4?'hidden':'visible'}}
 
