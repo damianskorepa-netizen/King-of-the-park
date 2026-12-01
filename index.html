@@ -299,7 +299,7 @@ function spawnDog(){const k=PK,n=k.joined++;
     const d=newDog6(x,24,DOG_COLS[n%DOG_COLS.length],dogSpeed(n));[d.tx,d.ty]=parkSpot();d.t=200;d.poopCD=400+Math.random()*700|0;d.squat=0;d.ang=Math.PI/2;k.free.push(d);
     k.pop.push({x,y:36,t:'NEW DOG!',life:80,col:'#9fe0ff'})}
   tone(523,0,.08,'square',.05);tone(784,0,.12,'square',.05,.08)}
-function initPark(){PK={bd:{},time:0,me:{x:240,y:250,vx:0,vy:0,ang:0,anim:0},ego:30,mult:1,streak:0,outT:0,pop:[],circles:0,joined:1,
+function initPark(){PK={felled:new Map(),bd:{},time:0,me:{x:240,y:250,vx:0,vy:0,ang:0,anim:0},ego:30,mult:1,streak:0,outT:0,pop:[],circles:0,joined:1,
   free:[],owners:[],passT:30*60,poo:[],pathPts:parkPath(),cx:0,cy:0,dust:[],fx:[],shown:0,bump:0,ms:0,banner:null,flash:0,limit:ROUND,tpop:0,charge:0,u5:0,bt:0,trail:[],food:[],cflash:0,slipT:0,tmin:0,tReady:0,tor:0,barks:0,wave:0,bimm:0,dReady:0,disco:null,away:[],hist:[],drift:0,bumpCD:0,sqCD:0};
   // owners only walk the middle part of the path, away from the park edges
   const ok=PK.pathPts.map(p=>inParkM(p[0],p[1],40));PK.wpMin=ok.indexOf(true);PK.wpMax=ok.lastIndexOf(true);
@@ -405,7 +405,23 @@ function moveMe6(d,ix,iy,maxS,slip){const len=Math.hypot(ix,iy);if(d.head===unde
   collide6(d);d.ang=d.head;d.anim+=Math.hypot(d.vx,d.vy)*.15}
 function collide6(d){
   let nx=d.x+d.vx,ny=d.y+d.vy;if(!inPark(nx,d.y)){d.vx*=-.3;nx=d.x}if(!inPark(nx,ny)){d.vy*=-.3;ny=d.y}d.x=nx;d.y=ny;
-  for(const[tx,ty,rr]of TREES6){const R=rr*.55,dx=d.x-tx,dy=d.y-ty,dd=Math.hypot(dx,dy);if(dd<R&&dd>0){d.x=tx+dx/dd*R;d.y=ty+dy/dd*R;const vn=d.vx*dx/dd+d.vy*dy/dd;if(vn<0){d.vx-=vn*dx/dd*1.4;d.vy-=vn*dy/dd*1.4}}}}
+  for(let ti=0;ti<TREES6.length;ti++){if(PK&&PK.felled&&PK.felled.has(ti))continue;const[tx,ty,rr]=TREES6[ti],R=rr*.55,dx=d.x-tx,dy=d.y-ty,dd=Math.hypot(dx,dy);if(dd<R&&dd>0){d.x=tx+dx/dd*R;d.y=ty+dy/dd*R;const vn=d.vx*dx/dd+d.vy*dy/dd;if(vn<0){d.vx-=vn*dx/dd*1.4;d.vy-=vn*dy/dd*1.4}}}}
+// Pinky tornado fells trees: touch a tree while spinning and it crashes down (TIMBER!), leaving a stump and a log for the rest of the round
+function fellTrees(k,me){TREES6.forEach(([tx,ty,rr],i)=>{if(k.felled.has(i)||Math.hypot(me.x-tx,me.y-ty)>rr*.55+8)return;
+  const sp=Math.hypot(me.vx,me.vy),a=sp>.3?Math.atan2(me.vy,me.vx):Math.atan2(ty-me.y,tx-me.x);k.felled.set(i,{t:0,a});
+  trick('TIMBER!',400,'#d9a066');shake=Math.max(shake,8);
+  try{if(AC&&!muted){const t=AC.currentTime,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),b=AC.createBuffer(1,AC.sampleRate*.6|0,AC.sampleRate),d=b.getChannelData(0);
+    for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/d.length,2);n.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(1800,t);f.frequency.exponentialRampToValueAtTime(120,t+.5);
+    g.gain.value=.5;n.connect(f);f.connect(g);g.connect(master);n.start(t);tone(110,55,.35,'square',.08)}}catch(_){}
+  for(let j=0;j<14;j++)k.dust.push({x:tx+(Math.random()-.5)*rr,y:ty+(Math.random()-.5)*rr,l:20+Math.random()*20|0})})}
+function drawFelled(k,i){const[x,y,rr]=TREES6[i],f=k.felled.get(i);if(!paused&&f.t<30)f.t++;const p=Math.min(1,f.t/22),e=p*p,len=rr*1.5;
+  // log lying in the direction she hit it, swinging down from upright
+  ctx.save();ctx.translate(x,y);ctx.rotate(f.a);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(4,-rr*.18+3,len*e,rr*.36);
+  ctx.fillStyle='#7a5232';ctx.fillRect(2,-rr*.18,len*e,rr*.36);ctx.fillStyle='#9a6a40';ctx.fillRect(2,-rr*.18,len*e,rr*.1);
+  const cs=.75;ctx.globalAlpha=.6+.4*(1-p);ctx.translate(len*e,0);ctx.scale(cs*(.6+.4*e),cs);ctx.drawImage(CANOPY[i],-rr-4,-rr-4);ctx.globalAlpha=1;ctx.restore();
+  // stump with rings
+  ctx.fillStyle='#5a3a22';ctx.beginPath();ctx.arc(x,y,rr*.24,0,7);ctx.fill();ctx.fillStyle='#c79a62';ctx.beginPath();ctx.arc(x,y,rr*.18,0,7);ctx.fill();
+  ctx.strokeStyle='#8a5e36';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,rr*.1,0,7);ctx.stroke()}
 // joy → score multiplier ×1 … ×5; the curve is steep at the top, so the last stretch to ×5 is hard
 function joyMult(){return 1+4*Math.pow(PK.ego/100,1.6)}
 function egoAdd(v,x,y,col){if(v>0)v*=.5*(1-PK.ego/100*.8); // gains shrink the fuller the bar is
@@ -434,7 +450,8 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
     k.pop.push({x:d.x,y:40,t:d.name+' IS BACK!',life:90,col:'rgb('+d.rcol+')',big:2,rot:0});tone(1760,1320,.12,'square',.05)}
   // disco spin: Ketty runs a big circle (radius ~64 px, six or seven big dogs across) at full speed
   if(k.disco){const v=MAX*4.5,w=v/64;/* three times faster than a normal run: the same 2 turns in a third of the time */me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
-  else {const kx=(keys6.r-keys6.l)+joyV.x,ky=(keys6.d-keys6.u)+joyV.y,m=mouseDir(me);moveMe6(me,kx||ky?kx:m.x,kx||ky?ky:m.y,MAX*1.5,k.slipT>0)};
+  else {const kx=(keys6.r-keys6.l)+joyV.x,ky=(keys6.d-keys6.u)+joyV.y,m=mouseDir(me);moveMe6(me,kx||ky?kx:m.x,kx||ky?ky:m.y,MAX*1.5,k.slipT>0)}
+      if(k.tor>0)fellTrees(k,me);;
   if(k.disco){const dc=k.disco;let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;dc.acc+=Math.abs(dh);dc.t++;
     if(dc.acc>=Math.PI*2){dc.acc-=Math.PI*2;dc.turns++;const base=[600,1000][dc.turns-1];trick(dc.turns<2?'DISCO TURN!':'DISCO FEVER!',base,['#9fe0ff','#ff5fa8'][dc.turns-1],'spin');
       if(dc.turns>=2){k.disco=null;k.hist.length=0;shake=Math.max(shake,6)}}
@@ -566,7 +583,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   if(k.tor>0){const m=k.me,f=Math.min(1,k.tor/20);for(let i=0;i<3;i++){const r=7+i*4,a0=tick*.35*(i%2?-1:1)+i*2;ctx.strokeStyle='rgba(255,95,168,'+(.75-i*.18)*f+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(m.x,m.y,r,a0,a0+Math.PI*1.2);ctx.stroke()}
     if(!(tick%2))k.dust.push({x:m.x+Math.cos(tick)*10,y:m.y+Math.sin(tick)*10,l:20});drawDog6({x:m.x,y:m.y,ang:tick*.7,anim:m.anim},'#ffffff',true,.55)}
   else drawDog6(k.me,'#ffffff',true,.55);
-  TREES6.forEach(([x,y,rr],i)=>{const cv2=CANOPY[i];ctx.globalAlpha=Math.hypot(k.me.x-x,k.me.y-y)<rr+6?.55:1;ctx.drawImage(cv2,x-rr-4,y-rr-4);ctx.globalAlpha=1});
+  TREES6.forEach(([x,y,rr],i)=>{if(k.felled.has(i)){drawFelled(k,i);return}const cv2=CANOPY[i];ctx.globalAlpha=Math.hypot(k.me.x-x,k.me.y-y)<rr+6?.55:1;ctx.drawImage(cv2,x-rr-4,y-rr-4);ctx.globalAlpha=1});
   ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(p.big===2){const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
     ctx.font=(p.big?'14px ':'bold 8px ')+FONT;ctx.fillStyle='#14111f';ctx.fillText(p.t,p.x+1,p.y+1);ctx.fillStyle=p.col;ctx.fillText(p.t,p.x,p.y)}
   ctx.restore();
@@ -735,7 +752,7 @@ function showRules(){if(!RULES)RULES=rulesCards();const ic=n=>`<img src="${RULES
   show(`<h2 class="sm">How to play</h2><div class="howto">
   ${sec(ic(0),'The goal','<p>You have <em>40 seconds</em>. Run circles around dogs. Every lap gives <em>points</em>, <em>+1 second</em> and brings <em>a new dog</em> to the park.</p>')}
   ${sec('<div class="keys"><kbd>←↑↓→</kbd><kbd>WASD</kbd></div>','Controls','<p>Arrows / WASD or the joystick: run. Hold a direction and Ketty shifts up to <em>SPEED 6</em>. Let go and she slides – give gas to steer the drift.</p><p><kbd>X</kbd> bark · <kbd>SPACE</kbd> tornado · <kbd>E</kbd> disco spin</p><p>Mouse: Ketty runs to the cursor · left click bark · right click power-up</p>')}
-  ${sec(`<img class="px big" src="${PINKY_SRC}" alt="">`,'Pinky','<p>The 6th dog, pink jacket. She races <em>around you</em>. If she laps you first: <em class="bad">−5 s</em>, less joy. Lap her first: <em>×3 points</em>, she runs off for 10 s and you get the <em class="pk">PINKY TORNADO</em> – spin for 4 s and pass straight through dogs.</p>','pinky')}
+  ${sec(`<img class="px big" src="${PINKY_SRC}" alt="">`,'Pinky','<p>The 6th dog, pink jacket. She races <em>around you</em>. If she laps you first: <em class="bad">−5 s</em>, less joy. Lap her first: <em>×3 points</em>, she runs off for 10 s and you get the <em class="pk">PINKY TORNADO</em> – spin for 4 s, pass straight through dogs and <em>fell trees</em> (TIMBER! +400).</p>','pinky')}
   ${sec(`<img class="px big" src="${GOLDIE_SRC}" alt="">`,'Goldie','<p>The 12th dog, golden disco hoodie. Same race as Pinky. Lap her first: <em>×3 points</em> and the <em class="gd">DISCO SPIN</em> – Ketty whizzes round a big circle through the dogs, two quick turns, up to <em>1,600 points</em>.</p>','goldie')}
   ${sec('<div class="woof">WOOF!</div>','Bark','<p>One bark per lap (max 5). Dogs nearby <em>hop away</em> and you can run through them, Pinky and Goldie <em>lose their lap</em>, eating dogs drop their sausage.</p>')}
   ${sec(ic(6),'LAPS bar','<p>Fills with laps. <em>5</em> = bullet time: everyone else slows down. <em>10</em> = sausage rain: dogs stop to eat – easy laps! A bump with a dog costs one bar.</p>')}
