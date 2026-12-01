@@ -67,6 +67,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .btns{grid-column:1/-1;display:flex;gap:2cqw;justify-content:center;flex-wrap:wrap}
 .ov button.sec{background:#4a4560;color:var(--ink);box-shadow:0 .7cqw 0 #2a2540}
 .more{margin:.2cqw 0 0;font-size:1.6cqw}
+.ht p.tip{color:var(--muted);margin-top:.6cqw}
 .howto{display:grid;grid-template-columns:1fr 1fr;gap:1cqw;width:94cqw;max-height:40cqw;overflow-y:auto;text-align:left;padding-right:.6cqw;scrollbar-color:#e8b52e #2a2538}
 .ht{display:grid;grid-template-columns:11cqw 1fr;gap:1.2cqw;align-items:center;background:rgba(255,255,255,.06);padding:.8cqw 1cqw}
 .ht.wide{grid-column:1/-1}.ht.pinky{background:rgba(255,95,168,.14)}.ht.goldie{background:rgba(255,210,58,.12)}
@@ -842,7 +843,7 @@ function installGo(){
       :IOS?'<p>1. Tap the <em>Share</em> button (square with an arrow) in Safari.</p><p>2. Choose <em>Add to Home Screen</em>.</p><p>3. Start Queen of the Park from its icon – full screen, your scores stay.</p>'
       :FIREFOX&&!IOS?'<p>1. Tap the Firefox menu <em>⋮</em> (in new Firefox it is at the bottom of the screen).</p><p>2. Scroll down or tap <em>More</em> and choose <em>Add app to Home screen</em> (or <em>Install</em>).</p><p>3. Start Queen of the Park from its icon.</p><p>Easiest of all: open the game in <em>Chrome</em> and tap INSTALL APP there.</p>'
       :SAMSUNG?'<p>1. Tap the menu <em>☰</em> at the bottom.</p><p>2. Choose <em>Add page to</em> → <em>Home screen</em>.</p><p>3. Start the game from its icon.</p>'
-      :'<p>1. Tap the browser menu <em>⋮</em> (top right).</p><p>2. Choose <em>Install app</em> or <em>Add to Home screen</em>.</p><p>3. Start Queen of the Park from its icon – full screen, your scores stay.</p>'}</div></section></div>
+      :'<p>1. Tap the browser menu <em>⋮</em> (top right).</p><p>2. Choose <em>Install app</em> or <em>Add to Home screen</em>.</p><p>3. Start Queen of the Park from its icon – full screen, your scores stay.</p>'}${IOS?'':'<p class="tip">Nothing happened? Look on the last page of your home screen. On Xiaomi / Redmi phones allow it first: <em>Settings → Apps → your browser → Other permissions → Home screen shortcuts</em>.</p>'}</div></section></div>
     <div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button></div>`)}
 showTitle();requestAnimationFrame(frame);
 })();
