@@ -242,9 +242,10 @@ const PW=1360,PH=452,SX=PW-180;
 const streetY=x=>x<SX?PH-14:PH-14-(x-SX)*.5;
 const PARKBG=(()=>{const c=mk(PW,PH),g=c.getContext('2d'),r=rng(66);
   P(g,0,0,PW,PH,'#34532d');for(let i=0;i<10400;i++)P(g,r()*PW|0,r()*PH|0,1,1,['#3e6236','#2b4726','#456b3a'][r()*3|0]);
-  for(const ox of[0,450,900]){for(let i=0;i<26;i++)disc(g,ox+90+r()*160|0,80+r()*130|0,14+r()*16|0,i%3?'#5f8a42':'#6f9a4a');
-  for(let i=0;i<14;i++)disc(g,ox+160+r()*120|0,210+r()*90|0,10+r()*12|0,'#7c8446');
-  for(let i=0;i<800;i++)P(g,ox+70+r()*280|0,50+r()*290|0,1,1,'#88a058')}
+  // lawn patches: kept, but only a shade lighter than the grass so they don't compete with the trees
+  for(const ox of[0,450,900]){for(let i=0;i<26;i++)disc(g,ox+90+r()*160|0,80+r()*130|0,14+r()*16|0,i%3?'#38592f':'#3b5d31');
+  for(let i=0;i<14;i++)disc(g,ox+160+r()*120|0,210+r()*90|0,10+r()*12|0,'#3d5a30');
+  for(let i=0;i<800;i++)P(g,ox+70+r()*280|0,50+r()*290|0,1,1,'#456b3a')}
   // gravel path curving across the park
   const pts=parkPath();
   for(const[x,y]of pts)disc(g,x|0,y|0,7,'#9c937c');for(const[x,y]of pts)disc(g,x|0,y|0,5,'#b8ae98');for(let i=0;i<1000;i++){const p=pts[r()*pts.length|0];P(g,(p[0]+r()*10-5)|0,(p[1]+r()*10-5)|0,1,1,'#cfc6ae')}
