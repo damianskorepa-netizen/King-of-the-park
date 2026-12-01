@@ -265,9 +265,11 @@ const PARKBG=(()=>{const c=mk(PW,PH),g=c.getContext('2d'),r=rng(66);
 // same trees as before, spread over the bigger park: they stand ~1.4× further apart
 const TREES6=[[443,128,34],[201,204,24],[400,331,32],[130,373,22],[563,232,20],[315,60,18],[258,400,18],[790,176,28],[968,77,22],[883,345,30],[1096,218,26],[1209,105,20],[1011,394,18],[705,56,18]];
 const CANOPY=TREES6.map(([x,y,rr],i)=>{const c=mk(rr*2+8,rr*2+8),g=c.getContext('2d'),r=rng(90+i),o=rr+4;
-  for(let k=0;k<9;k++)disc(g,o+(r()*rr-rr/2)|0,o+(r()*rr-rr/2)|0,(rr*.55+r()*rr*.25)|0,'#2c5a2c');
-  for(let k=0;k<8;k++)disc(g,o-3+(r()*rr-rr/2)|0,o-4+(r()*rr-rr/2)|0,(rr*.35)|0,'#3f7a3a');
-  for(let k=0;k<7;k++)disc(g,o-5+(r()*rr-rr/2)|0,o-6+(r()*rr-rr/2)|0,(rr*.16)|0,'#62a052');return c});
+  // brighter, bluer greens than the lawn and a dark outline, so the trees pop out of the grass
+  for(let k=0;k<9;k++)disc(g,o+(r()*rr-rr/2)|0,o+(r()*rr-rr/2)|0,(rr*.55+r()*rr*.25)|0,'#1f6e45');
+  for(let k=0;k<8;k++)disc(g,o-3+(r()*rr-rr/2)|0,o-4+(r()*rr-rr/2)|0,(rr*.35)|0,'#2f9a58');
+  for(let k=0;k<7;k++)disc(g,o-5+(r()*rr-rr/2)|0,o-6+(r()*rr-rr/2)|0,(rr*.16)|0,'#7fd06a');
+  for(let k=0;k<4;k++)disc(g,o-6+(r()*rr-rr/2)|0,o-7+(r()*rr-rr/2)|0,Math.max(1,rr*.06)|0,'#c8f08a');return outline(c,'#0e2a1a')});
 let PK=null;
 function inPark(x,y){return x>62&&x<PW-36&&y>18&&y<streetY(x)-6}
 // the gravel path from the top-left corner down to the bottom-right
@@ -414,14 +416,11 @@ function fellTrees(k,me){TREES6.forEach(([tx,ty,rr],i)=>{if(k.felled.has(i)||Mat
     for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/d.length,2);n.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(1800,t);f.frequency.exponentialRampToValueAtTime(120,t+.5);
     g.gain.value=.5;n.connect(f);f.connect(g);g.connect(master);n.start(t);tone(110,55,.35,'square',.08)}}catch(_){}
   for(let j=0;j<14;j++)k.dust.push({x:tx+(Math.random()-.5)*rr,y:ty+(Math.random()-.5)*rr,l:20+Math.random()*20|0})})}
-function drawFelled(k,i){const[x,y,rr]=TREES6[i],f=k.felled.get(i);if(!paused&&f.t<30)f.t++;const p=Math.min(1,f.t/22),e=p*p,len=rr*1.5;
-  // log lying in the direction she hit it, swinging down from upright
-  ctx.save();ctx.translate(x,y);ctx.rotate(f.a);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(4,-rr*.18+3,len*e,rr*.36);
-  ctx.fillStyle='#7a5232';ctx.fillRect(2,-rr*.18,len*e,rr*.36);ctx.fillStyle='#9a6a40';ctx.fillRect(2,-rr*.18,len*e,rr*.1);
-  const cs=.75;ctx.globalAlpha=.6+.4*(1-p);ctx.translate(len*e,0);ctx.scale(cs*(.6+.4*e),cs);ctx.drawImage(CANOPY[i],-rr-4,-rr-4);ctx.globalAlpha=1;ctx.restore();
-  // stump with rings
-  ctx.fillStyle='#5a3a22';ctx.beginPath();ctx.arc(x,y,rr*.24,0,7);ctx.fill();ctx.fillStyle='#c79a62';ctx.beginPath();ctx.arc(x,y,rr*.18,0,7);ctx.fill();
-  ctx.strokeStyle='#8a5e36';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,rr*.1,0,7);ctx.stroke()}
+function drawFelled(k,i){const[x,y,rr]=TREES6[i],f=k.felled.get(i);if(!paused&&f.t<40)f.t++;
+  // the crown shrinks away and a few leaves fly off; afterwards only a small stump stays
+  if(f.t<18){const p=f.t/18;ctx.save();ctx.globalAlpha=1-p;ctx.translate(x+Math.cos(f.a)*rr*p,y+Math.sin(f.a)*rr*p);ctx.rotate(f.a*p*.6);ctx.scale(1-p*.7,1-p*.7);ctx.drawImage(CANOPY[i],-rr-5,-rr-5);ctx.restore()}
+  if(f.t<40){const p=f.t/40;ctx.fillStyle='#7fd06a';for(let j=0;j<8;j++){const a=f.a+(j-3.5)*.5,d=rr*(.3+p*1.1);ctx.globalAlpha=1-p;ctx.fillRect(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d+p*p*6),2,2)}ctx.globalAlpha=1}
+  const sr=Math.max(3,rr*.18)|0;ctx.fillStyle='#4a3020';ctx.fillRect(x-sr,y-sr+1,sr*2,sr*2);ctx.fillStyle='#b08452';ctx.fillRect(x-sr+1,y-sr+1,sr*2-2,sr*2-3);ctx.fillStyle='#8a6038';ctx.fillRect(x-1,y-1,2,2)}
 // joy → score multiplier ×1 … ×5; the curve is steep at the top, so the last stretch to ×5 is hard
 function joyMult(){return 1+4*Math.pow(PK.ego/100,1.6)}
 function egoAdd(v,x,y,col){if(v>0)v*=.5*(1-PK.ego/100*.8); // gains shrink the fuller the bar is
@@ -583,7 +582,8 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   if(k.tor>0){const m=k.me,f=Math.min(1,k.tor/20);for(let i=0;i<3;i++){const r=7+i*4,a0=tick*.35*(i%2?-1:1)+i*2;ctx.strokeStyle='rgba(255,95,168,'+(.75-i*.18)*f+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(m.x,m.y,r,a0,a0+Math.PI*1.2);ctx.stroke()}
     if(!(tick%2))k.dust.push({x:m.x+Math.cos(tick)*10,y:m.y+Math.sin(tick)*10,l:20});drawDog6({x:m.x,y:m.y,ang:tick*.7,anim:m.anim},'#ffffff',true,.55)}
   else drawDog6(k.me,'#ffffff',true,.55);
-  TREES6.forEach(([x,y,rr],i)=>{if(k.felled.has(i)){drawFelled(k,i);return}const cv2=CANOPY[i];ctx.globalAlpha=Math.hypot(k.me.x-x,k.me.y-y)<rr+6?.55:1;ctx.drawImage(cv2,x-rr-4,y-rr-4);ctx.globalAlpha=1});
+  TREES6.forEach(([x,y,rr],i)=>{if(k.felled.has(i)){drawFelled(k,i);return}const cv2=CANOPY[i];ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+4,y+5,rr*.9,rr*.75,0,0,7);ctx.fill();
+    ctx.globalAlpha=Math.hypot(k.me.x-x,k.me.y-y)<rr+6?.55:1;ctx.drawImage(cv2,x-rr-5,y-rr-5);ctx.globalAlpha=1});
   ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(p.big===2){const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
     ctx.font=(p.big?'14px ':'bold 8px ')+FONT;ctx.fillStyle='#14111f';ctx.fillText(p.t,p.x+1,p.y+1);ctx.fillStyle=p.col;ctx.fillText(p.t,p.x,p.y)}
   ctx.restore();
