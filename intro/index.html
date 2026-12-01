@@ -62,7 +62,7 @@ function dog(x,y,s,pose,ph){ // x = left edge, y = paw line; pose: run | stand |
   [[11,-3],[13,-3],[15,-3],[11,-2],[12,-2],[13,-2],[14,-2],[15,-2],[11,-1],[12,-1],[13,-1],[14,-1],[15,-1]].forEach(([i,j])=>D(i,j,'#ffd23f'));
   [[12,-1],[14,-1]].forEach(([i,j])=>D(i,j,'#ff5fa8'));D(13,-1,'#4fd1ff');
   D(9,0,'#ff5fa8');D(8,-1,'#ff5fa8');D(8,1,'#ff5fa8');D(10,-1,'#ff5fa8');D(10,1,'#ff5fa8');
-  return {rearX:x-3*s,rearY:top+8*s};
+  return {rearX:x+5*s,rearY:top+11*s};// under the belly, just in front of the lifted hind leg
 }
 
 function bubble(str,x,y,a){if(a<=0)return;g.globalAlpha=a;const w=textW(str,1)+6;P(x-1,y-1,w+2,11,'#14111f');P(x,y,w,9,'#fff8e8');P(x+3,y+9,2,2,'#fff8e8');P(x+3,y+11,1,1,'#14111f');text(str,x+3,y+1,1,'#14111f');g.globalAlpha=1}
@@ -115,11 +115,14 @@ function render(t){
   title(t,fill);
   // drips on the letter
   if(fill>0)for(let k=0;k<5;k++){const ph2=(t*1.3+k*.37)%1,[i,j]=ADD[Math.min(ADD.length-1,Math.floor(fill*ADD.length))];if(t<6.4)P(PX+i*S2+hash(k)*S2,TOPY+(j+1)*S2+ph2*(GROUND-TOPY-(j+1)*S2),1,2,'#f2c413')}
-  const d=dog(dx,DOGY,3,pose,ph);
+  // stream first, so the dog's body covers where it starts
+  {const d={rearX:dx+5*3,rearY:DOGY-4*3};
   // stream
   if(peeOn){const k=Math.min(ADD.length-1,Math.floor(fill*ADD.length)),[ci,cj]=ADD[k],tx=PX+ci*S2+S2/2,ty=TOPY+cj*S2+S2/2;
     const sx=d.rearX+1,sy=d.rearY;for(let q=0;q<26;q++){const u=((q/26)+t*2.2)%1,x=sx+(tx-sx)*u,y=sy+(ty-sy)*u-Math.sin(u*Math.PI)*12+Math.sin(t*40+q)*.6;P(x,y,2,1,q%3?'#f2c413':'#fff59a')}
     for(let k2=0;k2<4;k2++){const a=t*7+k2*1.7;P(tx+Math.cos(a)*4,ty+Math.sin(a)*3,1,1,'#fff59a')}}
+  }
+  const d=dog(dx,DOGY,3,pose,ph);
   // dust when she kicks back
   if(t>6.1&&t<7)for(let k=0;k<10;k++){const u=(t-6.1)/.9;P(d.rearX-u*20*hash(k)-2,DOGY-2-u*12*hash(k+7)+u*u*10,2,2,'#8b6d4a')}
   // bubbles
