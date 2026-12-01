@@ -411,7 +411,7 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
   for(let ai=k.away.length-1;ai>=0;ai--){const w=k.away[ai];if(--w.t>0)continue;k.away.splice(ai,1);const d=w.d;d.x=Math.abs(150-me.x)>200?150:PW-260;d.y=24;d.vx=d.vy=0;d.rest=90;d.racc=0;d.rlast=null;d.flee=0;k.free.push(d);
     k.pop.push({x:d.x,y:40,t:d.name+' IS BACK!',life:90,col:'rgb('+d.rcol+')',big:2,rot:0});tone(1760,1320,.12,'square',.05)}
   // disco spin: Ketty runs a big circle (radius ~64 px, six or seven big dogs across) at full speed
-  if(k.disco){const v=MAX*1.5,w=v/64;me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
+  if(k.disco){const v=MAX*4.5,w=v/64;/* three times faster than a normal run: the same 2 turns in a third of the time */me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
   else moveMe6(me,(keys6.r-keys6.l)+joyV.x,(keys6.d-keys6.u)+joyV.y,MAX*1.5,k.slipT>0);
   if(k.disco){const dc=k.disco;let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;dc.acc+=Math.abs(dh);dc.t++;
     if(dc.acc>=Math.PI*2){dc.acc-=Math.PI*2;dc.turns++;const base=[600,1000][dc.turns-1];trick(dc.turns<2?'DISCO TURN!':'DISCO FEVER!',base,['#9fe0ff','#ff5fa8'][dc.turns-1],'spin');
@@ -652,7 +652,12 @@ const KETTY_SRC='data:image/webp;base64,UklGRnhEAABXRUJQVlA4WAoAAAAQAAAABwEAKQEA
 const SIDE_ROWS=["............gwwg...","..gg......gwwwwwg..",".gwwg....gwwwwwwwg.",".gwwwg...wwwwwkwwwg","..gwwg..gwcwwwwwwkk","...gwwggwwccwwwwwkk","....gwwwwwccwwwwwp.","...gwwwwwwwwwwwwg..","..gwwwwwwwwwwwwwg..","..gwwwgwwwwwgwwwg..","..gwwwwwwwwwwwwwg..","..gwwwwwwwwwwwwg...","...ww.ww...ww.ww...","...ww.ww...ww.ww...","...gg.gg...gg.gg..."];
 function sideDog(kind){const pal=kind==='goldie'?{w:'#e0b0a6',g:'#b88a80',c:'#e0b0a6',k:'#151320',p:'#ff7b9c'}:{w:'#ffffff',g:'#c9cfdd',c:'#efe1c4',k:'#151320',p:'#ff7b9c'};
   const c=mk(19,15),g=c.getContext('2d');SIDE_ROWS.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(pal[r[x]])P(g,x,y,1,1,pal[r[x]])});
-  if(kind==='pinky'){P(g,4,6,11,6,'#ff5fa8');P(g,4,6,11,1,'#ffd0e8');P(g,4,11,11,1,'#c8307a');P(g,13,6,2,6,'#c8307a');P(g,6,8,6,1,'#ffd0e8')}
+  if(kind==='pinky'){// pink hoodie that follows her body: hood bunched behind the head, drawstring, a white heart, light hem, little sleeves
+    const pink='#ff5fa8',lite='#ff9cc9',pale='#ffd0e8',dark='#c8307a',on=(x,y)=>{const r=SIDE_ROWS[y];return r&&r[x]&&r[x]!=='.'},
+      cut=new Set(['3,7','15,7','3,11','15,11','5,6','9,6']),M=(x,y)=>on(x,y)&&((y>=7&&y<=11&&x>=3&&x<=15)||(y===6&&x>=5&&x<=9))&&!cut.has(x+','+y);
+    for(let y=6;y<=11;y++)for(let x=0;x<19;x++)if(M(x,y))P(g,x,y,1,1,y===11?pale:y<=7?lite:x===15?dark:pink);
+    P(g,9,4,3,2,dark);P(g,10,4,1,1,lite);P(g,9,6,1,1,dark);P(g,10,7,1,2,pale);
+    [[6,8],[8,8],[6,9],[7,9],[8,9],[7,10]].forEach(([x,y])=>P(g,x,y,1,1,'#ffffff'));[[11,12],[12,12],[14,12],[15,12]].forEach(([x,y])=>P(g,x,y,1,1,pink))}
   else{// hairless: a few spots, a tuft on the head; shiny gold hoodie with the hood up
     P(g,3,11,1,1,'#a87a74');P(g,16,4,1,1,'#a87a74');P(g,4,6,11,6,'#e8b52e');P(g,4,6,11,1,'#fff3a0');P(g,5,7,2,4,'#fff3a0');P(g,4,11,11,1,'#a8781a');P(g,13,6,2,6,'#c8901a');
     P(g,9,0,6,4,'#e8b52e');P(g,10,0,3,1,'#fff3a0');P(g,9,3,2,3,'#c8901a');P(g,15,1,1,2,'#e8b52e');P(g,8,6,2,1,'#c8901a');P(g,7,8,1,1,'#ffffff');P(g,12,9,1,1,'#ffffff');P(g,10,7,1,1,'#ffffff')}
@@ -706,7 +711,7 @@ function showRules(){if(!RULES)RULES=rulesCards();const ic=n=>`<img src="${RULES
   ${sec(ic(0),'The goal','<p>You have <em>40 seconds</em>. Run circles around dogs. Every lap gives <em>points</em>, <em>+1 second</em> and brings <em>a new dog</em> to the park.</p>')}
   ${sec('<div class="keys"><kbd>←↑↓→</kbd><kbd>WASD</kbd></div>','Controls','<p>Arrows / WASD or the joystick: run. Hold a direction and Ketty shifts up to <em>SPEED 6</em>. Let go and she slides – give gas to steer the drift.</p><p><kbd>X</kbd> bark · <kbd>SPACE</kbd> tornado · <kbd>E</kbd> disco spin</p>')}
   ${sec(`<img class="px big" src="${PINKY_SRC}" alt="">`,'Pinky','<p>The 6th dog, pink jacket. She races <em>around you</em>. If she laps you first: <em class="bad">−5 s</em>, less joy. Lap her first: <em>×3 points</em>, she runs off for 10 s and you get the <em class="pk">PINKY TORNADO</em> – spin for 4 s and pass straight through dogs.</p>','pinky')}
-  ${sec(`<img class="px big" src="${GOLDIE_SRC}" alt="">`,'Goldie','<p>The 12th dog, golden disco hoodie. Same race as Pinky. Lap her first: <em>×3 points</em> and the <em class="gd">DISCO SPIN</em> – Ketty runs a big circle through the dogs, two turns, up to <em>1,600 points</em>.</p>','goldie')}
+  ${sec(`<img class="px big" src="${GOLDIE_SRC}" alt="">`,'Goldie','<p>The 12th dog, golden disco hoodie. Same race as Pinky. Lap her first: <em>×3 points</em> and the <em class="gd">DISCO SPIN</em> – Ketty whizzes round a big circle through the dogs, two quick turns, up to <em>1,600 points</em>.</p>','goldie')}
   ${sec('<div class="woof">WOOF!</div>','Bark','<p>One bark per lap (max 5). Dogs nearby <em>hop away</em> and you can run through them, Pinky and Goldie <em>lose their lap</em>, eating dogs drop their sausage.</p>')}
   ${sec(ic(6),'LAPS bar','<p>Fills with laps. <em>5</em> = bullet time: everyone else slows down. <em>10</em> = sausage rain: dogs stop to eat – easy laps! A bump with a dog costs one bar.</p>')}
   ${sec(ic(7),'How to get a big score','<ul><li><em>Keep JOY up</em> – it multiplies everything up to ×5 and fades when you stop.</li><li><em>Combo</em> grows ×1 … ×5 with each lap. A bite from a leashed dog resets it.</li><li><em>Loop groups</em> – one loop around several dogs pays for each of them.</li><li><em>Leashed dogs ×2</em>, <em>Pinky &amp; Goldie ×3</em>.</li><li><em>Switch direction</em> between laps, <em>drift</em>, <em>spin</em> and <em>squeeze</em> between two dogs.</li></ul>','wide')}
