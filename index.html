@@ -828,15 +828,19 @@ const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='M
 let installEv=null;
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const onMenu=()=>!$('screen').hidden&&$('screen').querySelector('.menu');
-function canInstall(){return !STANDALONE&&(!!installEv||(IOS&&TOUCH))}
+// on phones the button is always offered (some browsers never send the install prompt): without the prompt it shows how to do it by hand
+function canInstall(){return !STANDALONE&&(!!installEv||TOUCH)}
+const INAPP=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|WhatsApp/i.test(navigator.userAgent),SAMSUNG=/SamsungBrowser/i.test(navigator.userAgent);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(onMenu())showTitle(false)});
 addEventListener('appinstalled',()=>{installEv=null;if(onMenu())showTitle(false)});
 function installGo(){
   if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;if(onMenu())showTitle(false)});return}
   show(`<h2 class="sm">Install the app</h2><div class="howto" style="grid-template-columns:1fr;max-width:70cqw">
-    <section class="ht"><img class="px big" src="${KETTY_PIX}" alt=""><div><b>${IOS?'iPhone / iPad':'Phone'}</b>
-    ${IOS?'<p>1. Tap the <em>Share</em> button (square with an arrow) in Safari.</p><p>2. Choose <em>Add to Home Screen</em>.</p><p>3. Start Queen of the Park from its icon – full screen, your scores stay.</p>'
-      :'<p>Open the browser menu (⋮) and choose <em>Install app</em> or <em>Add to Home screen</em>. Then start the game from its icon.</p>'}</div></section></div>
+    <section class="ht"><img class="px big" src="${KETTY_PIX}" alt=""><div><b>${IOS?'iPhone / iPad':'Android'}</b>
+    ${INAPP?'<p>You opened the game inside another app. Tap <em>⋮</em> or <em>…</em> and choose <em>Open in browser</em> (Chrome / Safari), then tap INSTALL APP there.</p>'
+      :IOS?'<p>1. Tap the <em>Share</em> button (square with an arrow) in Safari.</p><p>2. Choose <em>Add to Home Screen</em>.</p><p>3. Start Queen of the Park from its icon – full screen, your scores stay.</p>'
+      :SAMSUNG?'<p>1. Tap the menu <em>☰</em> at the bottom.</p><p>2. Choose <em>Add page to</em> → <em>Home screen</em>.</p><p>3. Start the game from its icon.</p>'
+      :'<p>1. Tap the browser menu <em>⋮</em> (top right).</p><p>2. Choose <em>Install app</em> or <em>Add to Home screen</em>.</p><p>3. Start Queen of the Park from its icon – full screen, your scores stay.</p>'}</div></section></div>
     <div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button></div>`)}
 showTitle();requestAnimationFrame(frame);
 })();
