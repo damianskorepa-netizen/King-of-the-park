@@ -120,9 +120,9 @@ body:not(.playing) #joy{display:none}
   #bar button{opacity:.75;font-size:14px;padding:2px 8px}
 }
 /* outside a round: no pause/restart, and a big FULLSCREEN button */
-body:not(.playing) #pauseB,body:not(.playing) #restartB,body.playing #installB,body:not(.menu) #installB{display:none}
-#installB{position:absolute;top:1.6cqw;right:1.6cqw;z-index:4;font-family:var(--pix);font-size:2.6cqw;line-height:1;padding:.9cqw 1.6cqw;border:0;cursor:pointer;background:#6cc04f;color:#14111f;box-shadow:0 .5cqw 0 #3a7a2a}
-#installB:hover{filter:brightness(1.1)}
+body:not(.playing) #pauseB,body:not(.playing) #restartB{display:none}
+.menu .btns:has(.inst) button{padding:.8cqw 2.2cqw;font-size:3.3cqw}
+.btns button.inst{background:#6cc04f;color:#14111f;box-shadow:0 .5cqw 0 #3a7a2a}
 body:not(.playing) #bar #fs{background:var(--burt);color:#1a1626;font-size:22px;padding:5px 18px;opacity:1;box-shadow:0 3px 0 #8a4f16;animation:fsPulse 1.6s ease-in-out infinite}
 @keyframes fsPulse{50%{transform:scale(1.08)}}
 @media (pointer:coarse){body:not(.playing) #bar{right:auto;left:max(8px,env(safe-area-inset-left,0px));flex-wrap:nowrap}body:not(.playing) .ov{padding-top:calc(2cqw + 40px)}}
@@ -135,7 +135,6 @@ body:not(.playing) #bar #fs{background:var(--burt);color:#1a1626;font-size:22px;
   <button id="tornadoB" type="button" aria-label="Pinky tornado" hidden></button><button id="barkB" type="button" aria-label="Bark" hidden></button><button id="discoB" type="button" aria-label="Disco spin" hidden></button>
   <div id="joy" hidden><div id="joyKnob"></div></div>
   <div id="screen" class="ov"></div>
-  <button id="installB" type="button" hidden>INSTALL TO DEVICE</button>
   <div id="pauseOv" class="ov" hidden><b>PAUSED</b><small>P or click to continue</small></div>
 </div>
 <div id="bar">
@@ -647,8 +646,8 @@ function loadTop(){try{const t=JSON.parse(localStorage.getItem(TOP_KEY));return 
 function saveTop(t){try{localStorage.setItem(TOP_KEY,JSON.stringify(t))}catch(_){}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>v.toLocaleString('en-US');
-function show(html){setPlaying(false);document.body.classList.remove('menu');const s=$('screen');s.innerHTML=html;s.hidden=false;
-  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,rules:showRules,menu:showTitle,save:saveName,next:showOver})[b.dataset.go]()});
+function show(html){setPlaying(false);const s=$('screen');s.innerHTML=html;s.hidden=false;
+  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,rules:showRules,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
   const f=s.querySelector('input')||s.querySelector('[data-go=play]');try{f&&f.focus({preventScroll:true})}catch(_){}}
 function hide(){$('screen').hidden=true}
 function setPlaying(on){document.body.classList.toggle('playing',on)}
@@ -680,12 +679,12 @@ function boardHTML(top,hl,n){if(!top.length)return'<p class="empty">No scores ye
   const b=top[0],rest=top.slice(1,n);
   return`<div class="champ${hl===0?' me':''}"><span class="crown">♛</span><b>${esc(b.name)}</b><em>${num(b.score)}</em></div>
   <ol start="2">${rest.map((t,i)=>`<li class="${hl===i+1?'me':''}"><span>${esc(t.name)}</span><span>${num(t.score)}</span></li>`).join('')}</ol>`}
-function showTitle(fresh){setTimeout(()=>document.body.classList.add('menu'));state='title';PK=null;const top=currentTop();if(fresh!==false)refreshTop(()=>{if(state==='title'&&!$('screen').hidden&&$('screen').querySelector('.menu'))showTitle(false)});
+function showTitle(fresh){state='title';PK=null;const top=currentTop();if(fresh!==false)refreshTop(()=>{if(state==='title'&&!$('screen').hidden&&$('screen').querySelector('.menu'))showTitle(false)});
   show(`<div class="menu">
     <h1>QUEEN OF THE PARK</h1>
     <div class="hero"><img src="${PINKY_SRC}" alt="Pinky" class="side"><img src="${KETTY_PIX}" alt="Ketty, queen of the park" class="queen px"><img src="${GOLDIE_SRC}" alt="Goldie" class="side"></div>
     <div class="board"><p class="lvl">Top players ${boardTag()}</p>${boardHTML(top,-1,5)}</div>
-    <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="rules">HOW TO PLAY</button></div>
+    <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="rules">HOW TO PLAY</button>${canInstall()?'<button type="button" class="inst" data-go="install">INSTALL APP</button>':''}</div>
   </div>`)}
 function showTop(hl,fresh){state=state==='over'?'over':'title';const top=currentTop();if(fresh!==false&&typeof hl!=='number')refreshTop(()=>{if($('screen').querySelector('.board.wide'))showTop(hl,false)});
   show(`<h2>Top 10 players</h2><p class="lvl">${boardTag().replace('· ','')}</p><div class="board wide">${boardHTML(top,typeof hl==='number'?hl:-1,10)}</div>
@@ -768,7 +767,7 @@ function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;
   inp.disabled=true;const btn=$('screen').querySelector('[data-go=save]');if(btn)btn.textContent='SAVING…';
   sbRpc('submit_score',{p_name:name,p_score:res.score,p_laps:res.laps,p_seconds:res.seconds})
     .catch(()=>{topState='offline'}).then(()=>fetchTop()).then(t=>{const hl=t.findIndex(x=>x.name===name&&x.score>=res.score);showTop(hl,false)})}
-function start(){hide();setPlaying(true);document.body.classList.remove('menu');score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
+function start(){hide();setPlaying(true);score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
 function setPause(v){paused=v&&state==='play';$('pauseOv').hidden=!paused;$('pauseB').textContent=paused?'CONTINUE':'PAUSE'}
 function toggleMute(){muted=!muted;$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
 
@@ -828,16 +827,17 @@ const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let installEv=null;
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(!STANDALONE)$('installB').hidden=false});
-addEventListener('appinstalled',()=>{installEv=null;$('installB').hidden=true});
-if(IOS&&!STANDALONE&&TOUCH)$('installB').hidden=false;
-$('installB').addEventListener('click',e=>{e.currentTarget.blur();
-  if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;$('installB').hidden=true});return}
+const onMenu=()=>!$('screen').hidden&&$('screen').querySelector('.menu');
+function canInstall(){return !STANDALONE&&(!!installEv||(IOS&&TOUCH))}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(onMenu())showTitle(false)});
+addEventListener('appinstalled',()=>{installEv=null;if(onMenu())showTitle(false)});
+function installGo(){
+  if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;if(onMenu())showTitle(false)});return}
   show(`<h2 class="sm">Install the app</h2><div class="howto" style="grid-template-columns:1fr;max-width:70cqw">
     <section class="ht"><img class="px big" src="${KETTY_PIX}" alt=""><div><b>${IOS?'iPhone / iPad':'Phone'}</b>
     ${IOS?'<p>1. Tap the <em>Share</em> button (square with an arrow) in Safari.</p><p>2. Choose <em>Add to Home Screen</em>.</p><p>3. Start Queen of the Park from its icon – full screen, your scores stay.</p>'
       :'<p>Open the browser menu (⋮) and choose <em>Install app</em> or <em>Add to Home screen</em>. Then start the game from its icon.</p>'}</div></section></div>
-    <div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button></div>`)});
+    <div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button></div>`)}
 showTitle();requestAnimationFrame(frame);
 })();
 </script>
