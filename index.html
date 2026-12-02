@@ -611,7 +611,7 @@ function drawDog6(d,col,white,sc){if(d.hop>0){sc=(sc||1)*(1+Math.sin(d.hop/14*Ma
     ctx.fillStyle='#e8b52e';ctx.fillRect(-3,-9,6,3);ctx.fillStyle='#fff3a0';ctx.fillRect(-2,-9,3,1);ctx.fillStyle='#c8901a';ctx.fillRect(-3,-6,6,1);
     for(let i=0;i<3;i++){const px=((tick*7+i*13+(d.x|0))%6)-3,py=((tick*5+i*29)%8)-4;if(((tick>>1)+i)%3===0){ctx.fillStyle='#ffffff';ctx.fillRect(px,py,1,1)}}}
   else if(d.jacket){ctx.fillStyle=d.jacket;ctx.fillRect(-3,-3,6,7);ctx.fillStyle='#c8307a';ctx.fillRect(-3,-3,6,1);ctx.fillRect(2,-3,1,7);ctx.fillStyle='#ffd0e8';ctx.fillRect(-2,0,4,1)}
-  ctx.fillStyle='#151320';ctx.fillRect(-1,-10,2,1);ctx.fillStyle=col;ctx.fillRect(-1,6,2,3+((d.anim*2|0)%2));ctx.restore()}
+  if(d.tongue){const w=d.tongue;ctx.fillStyle='#ff7b9c';ctx.fillRect(-1,-11-w,2,2+w);ctx.fillStyle='#e0507a';ctx.fillRect(0,-11-w,1,1+w)}ctx.fillStyle='#151320';ctx.fillRect(-1,-10,2,1);ctx.fillStyle=col;ctx.fillRect(-1,6,2,3+((d.anim*2|0)%2));ctx.restore()}
 function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)return;const sx=shake>0?((tick&2)?2:-2):0;if(shake>0&&!paused)shake--;
   ctx.save();
   // out of breath: the camera slowly closes in on Ketty
@@ -635,9 +635,8 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
     ctx.strokeStyle='rgba(255,210,58,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(m.x,m.y,12,0,k.disco.acc);ctx.stroke()}
   if(k.tor>0){const m=k.me,f=Math.min(1,k.tor/20);for(let i=0;i<3;i++){const r=7+i*4,a0=tick*.35*(i%2?-1:1)+i*2;ctx.strokeStyle='rgba(255,95,168,'+(.75-i*.18)*f+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(m.x,m.y,r,a0,a0+Math.PI*1.2);ctx.stroke()}
     if(!(tick%2))k.dust.push({x:m.x+Math.cos(tick)*10,y:m.y+Math.sin(tick)*10,l:20});drawDog6({x:m.x,y:m.y,ang:tick*.7,anim:m.anim},'#ffffff',true,.55)}
-  else if(k.tired){const m=k.me,b=Math.sin(k.tired*.24);ctx.save();ctx.translate(m.x,m.y);ctx.scale(1+b*.07,1-b*.07);ctx.translate(-m.x,-m.y);drawDog6(m,'#ffffff',true,.55);ctx.restore();
-    // tongue out, sweat drops and HUFF / PUFF
-    const fx=m.x+Math.cos(m.ang||0)*7,fy=m.y+Math.sin(m.ang||0)*7;ctx.fillStyle='#ff7b9c';ctx.fillRect(Math.round(fx)-1,Math.round(fy)+1+(b>0?1:0),2,3);
+  else if(k.tired){const m=k.me,b=Math.sin(k.tired*.24);ctx.save();ctx.translate(m.x,m.y);ctx.scale(1+b*.07,1-b*.07);ctx.translate(-m.x,-m.y);m.tongue=b>0?2:1;drawDog6(m,'#ffffff',true,.55);m.tongue=0;ctx.restore();
+    // sweat drops and HUFF / PUFF
     for(let j=0;j<3;j++){const p=((k.tired*.03)+j/3)%1;ctx.globalAlpha=1-p;ctx.fillStyle='#9fd0ff';ctx.fillRect(Math.round(m.x+(j-1)*8+(j-1)*p*6),Math.round(m.y-8-p*10),2,3);ctx.globalAlpha=1}
     const ph=(k.tired/26|0)%2,fade=1-((k.tired%26)/26);ctx.globalAlpha=fade;ctx.font='bold 9px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillStyle='#14111f';ctx.fillText(ph?'PUFF':'HUFF',m.x+1+(ph?8:-8),m.y-17-(1-fade)*6+1);ctx.fillStyle='#ffd0b0';ctx.fillText(ph?'PUFF':'HUFF',m.x+(ph?8:-8),m.y-17-(1-fade)*6);ctx.globalAlpha=1}
