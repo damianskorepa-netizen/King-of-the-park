@@ -646,15 +646,21 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(!p.said&&(p.big===2||/^(NEW DOG|WATCH OUT|YUCK|BUMP|LEASH)/.test(p.t))){p.said=1;say(p.t)}if(p.big===2){const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
     ctx.font=(p.big?'14px ':'bold 8px ')+FONT;ctx.fillStyle='#14111f';ctx.fillText(p.t,p.x+1,p.y+1);ctx.fillStyle=p.col;ctx.fillText(p.t,p.x,p.y)}
   ctx.restore();
+  // disco spin: the whole park turns into a dance floor – coloured spotlights sweep over it and mirror-ball sparkles twinkle
+  if(k.disco){const t=tick,sup=k.disco.sup;ctx.save();ctx.globalCompositeOperation='lighter';
+    const cols=['255,60,170','60,200,255','255,220,60','140,90,255','80,255,140','255,120,60'];
+    for(let i=0;i<cols.length;i++){const a=t*.045*(i%2?1:-1)+i*1.05,cx=W/2+Math.cos(a)*W*.38,cy=H/2+Math.sin(a*1.3)*H*.36,r=H*(.28+.06*Math.sin(t*.1+i));
+      const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'rgba('+cols[i]+','+(sup?.55:.45)+')');g.addColorStop(1,'rgba('+cols[i]+',0)');ctx.fillStyle=g;ctx.fillRect(cx-r,cy-r,r*2,r*2)}
+    for(let i=0;i<26;i++){const ph=(t*.08+i*.37)%1;if(ph>.5)continue;ctx.fillStyle='rgba(255,255,255,'+(1-ph*2)+')';const sx=(i*73+((t>>4)*29))%W,sy=(i*41+((t>>4)*17))%H;ctx.fillRect(sx,sy,2,2);ctx.fillRect(sx-1,sy+0.5,4,1)}
+    ctx.restore();ctx.fillStyle='rgba(30,0,60,'+(.18+.08*Math.sin(t*.4))+')';ctx.fillRect(0,0,W,H)}
   // mouse play: a little bone under the cursor for Ketty to chase (the system arrow is hidden over the game)
   if(mouse.on&&!k.tired&&state==='play'){const x=Math.round(mouse.lx),y=Math.round(mouse.ly+Math.sin(tick*.15)*1.5),near=Math.hypot((mouse.lx/ZOOM+k.cx)-k.me.x,(mouse.ly/ZOOM+k.cy)-k.me.y)<14;
-    ctx.globalAlpha=near?.45:1;ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-5,y+5,11,2);
+    ctx.globalAlpha=near?.45:1;ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-2,y+4,5,1);
     const B=(dx,dy,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+dx,y+dy,w,h)};
-    // a small roast chicken: golden-brown body, two drumsticks with bone tips, a wisp of steam
-    B(-5,-3,9,7,'#14111f');B(-6,-2,11,5,'#14111f');B(-4,-2,7,5,'#b8551e');B(-5,-1,9,3,'#b8551e');B(-3,-2,4,2,'#e89a48');B(-2,-2,2,1,'#ffd08a');B(-4,2,7,1,'#7a3410');
-    B(3,-4,4,3,'#14111f');B(4,-3,2,1,'#c8662a');B(6,-5,2,2,'#14111f');B(6,-5,1,1,'#fff6d8');B(3,2,4,3,'#14111f');B(4,2,2,1,'#c8662a');B(6,4,2,2,'#14111f');B(6,4,1,1,'#fff6d8');
-    if((tick>>3)%2)B(-2,-6-((tick>>2)%2),1,2,'rgba(255,255,255,.55)');else B(0,-7,1,2,'rgba(255,255,255,.55)');
-    if(!near){ctx.strokeStyle='rgba(255,226,122,'+(.3+.2*Math.sin(tick*.2))+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,8+Math.sin(tick*.2),0,7);ctx.stroke()}ctx.globalAlpha=1}
+    // a small red ball (about the size of a mouse arrow) for Ketty to chase
+    ctx.fillStyle='#14111f';ctx.beginPath();ctx.arc(x,y,3.6,0,7);ctx.fill();ctx.fillStyle='#e8302a';ctx.beginPath();ctx.arc(x,y,2.8,0,7);ctx.fill();
+    ctx.fillStyle='#a01818';ctx.fillRect(x-1,y+1,3,1);ctx.fillStyle='#ffb0a0';ctx.fillRect(x-2,y-2,1,1);
+    if(!near){ctx.strokeStyle='rgba(255,226,122,'+(.25+.2*Math.sin(tick*.2))+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,6+Math.sin(tick*.2),0,7);ctx.stroke()}ctx.globalAlpha=1}
   if(state==='over')return;// no HUD behind the summary / results screens
   // speed gear, bottom-left: six segments, the lit ones show the current gear
   {const g=k.me.gear||1,x=6,y=H-17,sw=7;ctx.fillStyle='rgba(20,17,31,.82)';ctx.fillRect(x-3,y-11,GEARS.length*(sw+2)+5,22);
