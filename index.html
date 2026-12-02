@@ -126,6 +126,14 @@ body:not(.playing) #joy{display:none}
 body:not(.playing) #pauseB,body:not(.playing) #restartB{display:none}
 @media (pointer:fine){body.playing #game{cursor:none}}
 .menu .btns:has(.inst) button{padding:.8cqw 2.2cqw;font-size:3.3cqw}
+.sndbox{display:grid;gap:2cqw;margin:1cqw 0}
+.snd{display:flex;align-items:center;gap:1.4cqw}.snd.off .sndbar,.snd.off .sndv{opacity:.35}
+.sndl{width:13cqw;text-align:left;font-size:3.4cqw;color:var(--burt)}
+.snd button{font-family:inherit;font-size:2.8cqw;line-height:1;padding:.8cqw 1.6cqw;border:0;cursor:pointer;background:#4a4466;color:#fff6d8}
+.snd button.sndm{width:9cqw;background:#6cc04f;color:#14111f}.snd.off button.sndm{background:#8a3a3a;color:#fff6d8}
+.sndbar{display:flex;gap:.5cqw;align-items:flex-end}.sndbar i{display:block;width:3.4cqw;background:#2a2538;cursor:pointer}
+.sndbar i.lit{background:#ffd23a}
+.sndv{width:4cqw;font-size:3cqw;color:#fff6d8;text-align:right}
 .btns button.inst{background:#6cc04f;color:#14111f;box-shadow:0 .5cqw 0 #3a7a2a}
 body:not(.playing) #bar #fs{background:var(--burt);color:#1a1626;font-size:22px;padding:5px 18px;opacity:1;box-shadow:0 3px 0 #8a4f16;animation:fsPulse 1.6s ease-in-out infinite}
 @keyframes fsPulse{50%{transform:scale(1.08)}}
@@ -205,6 +213,10 @@ const sfx={
     const s=AC.createBufferSource(),g=AC.createGain();s.buffer=NAF_BUF[nafI++%3];s.playbackRate.value=.58+Math.random()*.1;g.gain.value=vol;s.connect(g);g.connect(master);s.start(AC.currentTime+.005)}catch(e){}},
   win:()=>[523,659,784,1047,0,784,1047].forEach((f,i)=>f&&tone(f,0,.2,'square',.07,i*.12)),
 };
+// ---------- sound options: voice and music volume 0–10, each can be muted; kept in this browser ----------
+const SND=Object.assign({voice:8,music:7,voiceOn:1,musicOn:1},(()=>{try{return JSON.parse(localStorage.getItem('kotp-snd'))||{}}catch(_){return{}}})());
+function sndSave(){try{localStorage.setItem('kotp-snd',JSON.stringify(SND))}catch(_){}if(mBus)mBus.gain.value=musicGain()}
+const musicGain=()=>SND.musicOn?.45*SND.music/7:0,voiceVol=()=>SND.voiceOn?SND.voice/10:0;
 // background music: "Zoomies" (E minor chiptune). It builds with the score:
 // 1 calm · 2 melody (10,000) · 3 drums (50,000) · 4 full zoomies (250,000) · 5 MEGA (1,000,000)
 const midi=n=>440*Math.pow(2,(n-69)/12);
@@ -229,7 +241,7 @@ function mPlay(st,t,L,sp){const bar=st>>4,ib=st&15,e=st>>1,on8=!(st&1),[r,iv]=Z_
     if(L>=4)mNz(t,7000,ib%4===2?.09:.045,.04);else if(ib%4===2)mNz(t,7000,.08,.04);
     if(L>=5&&st===0)mNz(t,3000,.18,.6)}}// crash at the top of the loop
 setInterval(()=>{if(!AC||muted||state!=='play'||paused){mNext=0;return}
-  if(!mBus){mBus=AC.createGain();mBus.gain.value=.45;mBus.connect(master);const n=AC.sampleRate*.7|0;mNoise=AC.createBuffer(1,n,AC.sampleRate);const d=mNoise.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
+  if(!mBus){mBus=AC.createGain();mBus.gain.value=musicGain();mBus.connect(master);const n=AC.sampleRate*.7|0;mNoise=AC.createBuffer(1,n,AC.sampleRate);const d=mNoise.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
   const L=mLevel(),bt=PK&&PK.bt>0,sp=60/(Z_BPM*(1+(L-1)*.07)*(bt?.7:1));
   if(mNext<AC.currentTime)mNext=AC.currentTime+.05;
   while(mNext<AC.currentTime+.2){mPlay(mStep%64,mNext,L,sp);mNext+=sp/4;mStep++}},40);
@@ -394,7 +406,7 @@ function superGo(){const k=PK;k.dReady=0;k.tReady=0;k.tor=Math.max(k.tor,TOR_LEN
   [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,0,.14,'square',.06,i*.06));tone(300,1200,.6,'sawtooth',.05)}
 function tornadoGo(){const k=PK;if(state!=='play'||paused||!k||k.tired||!k.tReady||k.tor>0)return;if(k.dReady||k.disco)return superGo();k.tReady=0;k.tor=TOR_LEN();
   k.banner={t:'PINKY TORNADO!',life:110,big:false,col:'#ff5fa8'};k.flash=5;shake=Math.max(shake,5);tone(300,1200,.5,'sawtooth',.05);tone(600,2400,.5,'square',.03,.05)}
-function addScore(v,x,y){const k=PK;score+=v;k.bump=14;if(x!==undefined)k.pop.push({x,y,t:'+'+v,life:70,col:'#ffe27a',big:1});
+function addScore(v,x,y){const k=PK;score+=v;k.sc=k.sc||0;let called=0;while(score>=scoreCallAt(k.sc)){called=scoreCallAt(k.sc);k.sc++}if(called)callScore(called);k.bump=14;if(x!==undefined)k.pop.push({x,y,t:'+'+v,life:70,col:'#ffe27a',big:1});
   while(k.ms<MILE.length&&score>=MILE[k.ms])milestone(MILE[k.ms++])}
 function milestone(v){const k=PK,big=v>=10000;k.msPop=big?48:36;k.msBig=big;
   const cols=['#ffe27a','#ff8f4a','#9fe0ff','#9fe07a','#ff8fb3','#ffffff','#c879ff'];
@@ -629,7 +641,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   else{if(k.beast>0){const r=13+Math.sin(tick*.5)*2;ctx.fillStyle='rgba(255,70,50,'+(.18+.1*Math.sin(tick*.5))+')';ctx.beginPath();ctx.arc(k.me.x,k.me.y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(255,90,70,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(k.me.x,k.me.y,r+3,0,7);ctx.stroke()}drawDog6(k.me,'#ffffff',true,.55)}
   TREES6.forEach(([x,y,rr],i)=>{if(k.felled.has(i)){drawFelled(k,i);return}const cv2=CANOPY[i];ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+4,y+5,rr*.9,rr*.75,0,0,7);ctx.fill();
     ctx.globalAlpha=Math.hypot(k.me.x-x,k.me.y-y)<rr+6?.55:1;ctx.drawImage(cv2,x-rr-5,y-rr-5);ctx.globalAlpha=1});
-  ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(p.big===2){if(!p.said){p.said=1;say(p.t,1)}const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
+  ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(!p.said&&(p.big===2||/^(NEW DOG|WATCH OUT|YUCK|BUMP|LEASH)/.test(p.t))){p.said=1;say(p.t)}if(p.big===2){const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
     ctx.font=(p.big?'14px ':'bold 8px ')+FONT;ctx.fillStyle='#14111f';ctx.fillText(p.t,p.x+1,p.y+1);ctx.fillStyle=p.col;ctx.fillText(p.t,p.x,p.y)}
   ctx.restore();
   // mouse play: a little bone under the cursor for Ketty to chase (the system arrow is hidden over the game)
@@ -708,7 +720,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   // milestone: flash, confetti and a big number
   if(k.flash>0){ctx.fillStyle='rgba(255,255,255,'+(k.flash/40)+')';ctx.fillRect(0,0,W,H);if(!paused)k.flash--}
   for(let i=k.fx.length-1;i>=0;i--){const p=k.fx[i];if(!paused){p.x+=p.vx;p.y+=p.vy;p.vy+=.09;p.vx*=.99;if(--p.l<=0){k.fx.splice(i,1);continue}}ctx.globalAlpha=.6*Math.min(1,p.l/30);ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.w,p.w);ctx.globalAlpha=1}
-  if(k.banner){const b=k.banner,age=(b.l0||(b.l0=b.life,say(b.t,2),b.l0))-b.life,inn=Math.min(1,age/10),sc=1+(1-inn)*.6;ctx.save();ctx.globalAlpha=.9*(b.life<25?b.life/25:1);ctx.translate(W/2,k.bt>0?66:50);ctx.scale(sc,sc);
+  if(k.banner){const b=k.banner,age=(b.l0||(b.l0=b.life,say(b.t,3),b.l0))-b.life,inn=Math.min(1,age/10),sc=1+(1-inn)*.6;ctx.save();ctx.globalAlpha=.9*(b.life<25?b.life/25:1);ctx.translate(W/2,k.bt>0?66:50);ctx.scale(sc,sc);
     ctx.font='15px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(b.t,dx,dy);
     ctx.fillStyle=b.col||'hsl('+((tick*6)%360)+',95%,65%)';ctx.fillText(b.t,0,0);ctx.restore();if(!paused&&--b.life<=0)k.banner=null}}
 
@@ -736,7 +748,7 @@ const num=v=>v.toLocaleString('en-US');
 function fitScreen(){const s=$('screen');if(s.hidden)return;s.style.zoom='';for(let i=0;i<3;i++){const r=s.clientHeight/s.scrollHeight;if(r>=.995)break;s.style.zoom=((+s.style.zoom||1)*r*.99).toFixed(3)}}
 addEventListener('resize',()=>requestAnimationFrame(fitScreen));
 function show(html){setPlaying(false);const s=$('screen');s.style.zoom='';s.innerHTML=html;s.hidden=false;requestAnimationFrame(fitScreen);
-  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,rules:showRules,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
+  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,rules:showRules,sound:showSound,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
   const f=s.querySelector('input')||s.querySelector('[data-go=play]');try{f&&f.focus({preventScroll:true})}catch(_){}}
 function hide(){$('screen').hidden=true}
 function setPlaying(on){document.body.classList.toggle('playing',on)}
@@ -773,7 +785,7 @@ function showTitle(fresh){state='title';PK=null;const top=currentTop();if(fresh!
     <h1>QUEEN OF THE PARK</h1>
     <div class="hero"><img src="${PINKY_SRC}" alt="Pinky" class="side"><img src="${KETTY_PIX}" alt="Ketty, queen of the park" class="queen px"><img src="${GOLDIE_SRC}" alt="Goldie" class="side"></div>
     <div class="board"><p class="lvl">Top players ${boardTag()}</p>${boardHTML(top,-1,5)}</div>
-    <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="rules">HOW TO PLAY</button>${canInstall()?'<button type="button" class="inst" data-go="install">INSTALL APP</button>':''}</div>
+    <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="rules">HOW TO PLAY</button><button type="button" class="sec" data-go="sound">SOUND</button>${canInstall()?'<button type="button" class="inst" data-go="install">INSTALL APP</button>':''}</div>
   </div>`)}
 function showTop(hl,fresh){state=state==='over'?'over':'title';const top=currentTop();if(fresh!==false&&typeof hl!=='number')refreshTop(()=>{if($('screen').querySelector('.board.wide'))showTop(hl,false)});
   show(`<h2>Top 10 players</h2><p class="lvl">${boardTag().replace('· ','')}</p><div class="board wide">${boardHTML(top,typeof hl==='number'?hl:-1,10)}</div>
@@ -801,6 +813,18 @@ function tornadoMini(cx,cy,on){for(let i=0;i<3;i++)arc(cx,cy,3+i*2.6,i*1.7,i*1.7
 function discoMini(cx,cy,on){for(let yy=-6;yy<=6;yy+=2)for(let xx=-6;xx<=6;xx+=2){if(xx*xx+yy*yy>40)continue;ctx.fillStyle=(xx+yy)&2?'#ffd23a':'#c8901a';ctx.fillRect(cx+xx-1,cy+yy,2,2)}}
 function drawPersonTop(x,y,ang,shirt){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate((ang||0)+Math.PI/2);ctx.scale(1.5,1.5);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-6,-3,13,9);ctx.fillStyle=shirt;ctx.fillRect(-6,-3,12,6);ctx.fillStyle='#e8b896';ctx.fillRect(-7,-2,1,3);ctx.fillRect(6,-2,1,3);ctx.fillStyle='#4a2a1e';ctx.fillRect(-3,-5,6,5);ctx.fillStyle='#e8b896';ctx.fillRect(-2,-6,4,2);ctx.restore()}
 let RULES=null;
+function showSound(){const row=(id,label)=>`<div class="snd" data-k="${id}"><span class="sndl">${label}</span>
+    <button type="button" class="sndm">${SND[id+'On']?'ON':'OFF'}</button><button type="button" class="sndb" data-d="-1">−</button>
+    <span class="sndbar">${Array.from({length:10},(_,i)=>`<i data-v="${i+1}" style="height:${(1.4+i*.4).toFixed(1)}cqw"></i>`).join('')}</span><button type="button" class="sndb" data-d="1">+</button><span class="sndv"></span></div>`;
+  show(`<h2 class="sm">Sound options</h2><div class="sndbox">${row('voice','VOICE')}${row('music','MUSIC')}</div>
+    <div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button></div>`);
+  const paint=()=>$('screen').querySelectorAll('.snd').forEach(r=>{const id=r.dataset.k,on=SND[id+'On'],v=SND[id];r.classList.toggle('off',!on);r.querySelector('.sndm').textContent=on?'ON':'OFF';
+    r.querySelectorAll('.sndbar i').forEach((b,i)=>b.classList.toggle('lit',i<v));r.querySelector('.sndv').textContent=on?v:'—'});paint();
+  const test=id=>{if(id==='voice')say('Pinky tornado!',2);else{tone(523,0,.12,'square',.05*SND.music/7*(SND.musicOn?1:0));tone(784,0,.15,'square',.05*SND.music/7*(SND.musicOn?1:0),.1)}};
+  $('screen').querySelectorAll('.snd').forEach(r=>{const id=r.dataset.k;
+    r.querySelector('.sndm').onclick=()=>{SND[id+'On']=SND[id+'On']?0:1;sndSave();paint();if(SND[id+'On'])test(id)};
+    r.querySelectorAll('.sndb').forEach(b=>b.onclick=()=>{SND[id]=Math.max(1,Math.min(10,SND[id]+ +b.dataset.d));SND[id+'On']=1;sndSave();paint();test(id)});
+    r.querySelectorAll('.sndbar i').forEach(b=>b.onclick=()=>{SND[id]=+b.dataset.v;SND[id+'On']=1;sndSave();paint();test(id)})})}
 function showRules(){if(!RULES)RULES=rulesCards();const ic=n=>`<img src="${RULES[n][0]}" alt="">`,
   sec=(img,t,body,cls='')=>`<section class="ht ${cls}">${img}<div><b>${t}</b>${body}</div></section>`;
   show(`<h2 class="sm">How to play</h2><div class="howto">
@@ -830,15 +854,34 @@ function qualTop(){const top=currentTop();return score>0&&top.filter(t=>t.score>
 const SPEECH='speechSynthesis' in window;let annVoice=null,sayT=0;
 function pickVoice(){if(!SPEECH)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
   annVoice=vs.find(v=>/male|daniel|david|fred|alex|guy|george|mark|james/i.test(v.name)&&!/female/i.test(v.name))||vs.find(v=>/en-(US|GB)/i.test(v.lang))||vs[0]||null}
-if(SPEECH){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-// prio 2 (banners, the big end-of-round lines) may cut in; prio 1 waits its turn and is skipped if the voice is busy
-function say(t,prio=1){if(!SPEECH||muted)return;const now=performance.now();if(prio<2&&(speechSynthesis.speaking||now-sayT<700))return;
+let scoreVoice=null;
+function pickScoreVoice(){if(!SPEECH)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&v!==annVoice);
+  scoreVoice=vs.find(v=>/male|daniel|david|fred|alex|guy|george|mark|james|rishi|arthur/i.test(v.name)&&!/female/i.test(v.name))||vs.find(v=>/en-GB/i.test(v.lang))||vs[0]||annVoice}
+if(SPEECH){pickVoice();pickScoreVoice();speechSynthesis.onvoiceschanged=()=>{pickVoice();pickScoreVoice()}}
+// the second voice: a deep, calm man reading out big scores – 50k, 100k, 200k, 500k, 750k, 1M, then every 250k
+const SCORE_CALLS=[50000,100000,200000,500000,750000,1000000];
+function scoreCallAt(i){return i<SCORE_CALLS.length?SCORE_CALLS[i]:1000000+(i-SCORE_CALLS.length+1)*250000}
+function numWords(v){return v>=1000000?(v%1000000?(v/1000000).toString().replace('.',' point ')+' million':(v/1000000===1?'one million':v/1000000+' million')):(v/1000)+' thousand'}
+function callScore(v){if(!SPEECH||muted||!voiceVol())return;try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v)+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-GB';if(scoreVoice)u.voice=scoreVoice;
+  u.rate=.85;u.pitch=.55;u.volume=voiceVol();speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
+// the announcer's priorities: 4 = round end / super moves, 3 = power-ups and rivals, 2 = big tricks, 1 = small stuff.
+// A more important line cuts in; an equal or smaller one waits (only the best one waiting is kept) or is dropped if trivial.
+// When it's quiet she happily calls out the small stuff too.
+function annPrio(t){t=String(t).toUpperCase();
+  if(/QUEEN|OUT OF BREATH|TORNADO DISCO|SCARY BEAST|TOP TEN|WELL RUN/.test(t))return 4;
+  if(/PINKY TORNADO|DISCO SPIN|SAUSAGE|BULLET|LAPPED BY|IS HERE/.test(t))return 3;
+  if(/READY|LAP ×3|TIMBER|MEGA|GROUP|FEVER|SUPER/.test(t))return 2;return 1}
+let sayPrio=0,sayNext=null;
+function say(t,prio){if(!SPEECH||muted||!voiceVol())return;prio=Math.max(prio||0,annPrio(t));const busy=speechSynthesis.speaking&&sayPrio>0;
+  if(busy&&prio<=sayPrio){if(prio>=2&&(!sayNext||prio>=sayNext.prio))sayNext={t,prio};return}
   let txt=String(t).replace(/×\s*(\d+)/g,' times $1').replace(/[!?.]+/g,'').replace(/[−-]/g,' minus ').toLowerCase().trim();
   // wrestling-announcer style: stretch the last vowel of the last word ("spiiiin!"), hype word in front of the big calls
-  if(/[a-z]$/.test(txt))txt=txt.replace(/([aeiouy])([^aeiouy\s]*)$/,(m,v,rest)=>v.repeat(prio>=2?5:3)+rest);txt+='!';
-  if(prio>=2)txt=['ohhh! ','yes! ','here it comes! ','ladies and gentlemen! ','oh my! '][Math.random()*5|0]+txt;
-  try{if(prio>=2)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annVoice)u.voice=annVoice;
-    u.rate=prio>=2?.92:1.05;u.pitch=prio>=2?1.25:1.1;u.volume=1;speechSynthesis.speak(u);sayT=now}catch(_){}}
+  const big=prio>=3;if(/[a-z]$/.test(txt))txt=txt.replace(/([aeiouy])([^aeiouy\s]*)$/,(m,v,rest)=>v.repeat(big?5:3)+rest);txt+='!';
+  if(big)txt=['ohhh! ','yes! ','here it comes! ','ladies and gentlemen! ','oh my! '][Math.random()*5|0]+txt;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annVoice)u.voice=annVoice;
+    u.rate=big?.92:1.05;u.pitch=big?1.25:1.1;u.volume=voiceVol();sayPrio=prio;
+    u.onend=()=>{if(sayPrio!==prio)return;sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)};
+    speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
 function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[id]=k.bd[id]||{b:0,p:0,n:0});
   const ic=bdIcons(),rows=BD_ROWS.filter(([id])=>bd[id].p>0||id==='laps'),max=Math.max(1,...rows.map(([id])=>bd[id].p)),
     cnt=id=>['laps','leash','pinky','goldie'].includes(id)?`<em>×${bd[id].n}</em>`:'';
@@ -852,7 +895,7 @@ function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[
       // base part first, then the multiplier part grows on in a lighter shade
       a.style.width=(v.p/max*100*q)+'%';const shown=v.p*q;e.querySelector('.bdv').textContent=num(Math.round(shown/10)*10);sum+=shown});
     tot.textContent=num(i>=els.length?score:Math.round(sum/10)*10);if(i<els.length&&f%ROW===1)tone(523+i*90,0,.09,'square',.05);
-    if(i>=els.length){done=true;say(firstPlace()?'New queen of the park!':qualTop()?'Top ten!':'Well run!',2);tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
+    if(i>=els.length){done=true;say(firstPlace()?'New queen of the park!':qualTop()?'Top ten!':'Well run!',4);tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
   requestAnimationFrame(step);
   $('screen').querySelector('.bd').onclick=()=>{f=els.length*ROW-1}}
 function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o=>!o.pass).length,top=currentTop();
