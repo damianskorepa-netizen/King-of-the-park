@@ -739,10 +739,10 @@ const TOP_KEY='kotp-top10',NAME_KEY='kotp-name';
    Fill in the project URL and the public "anon" key (Supabase → Project Settings → API).
    Empty = offline: the top 10 is kept in this browser only. The anon key is meant to be public;
    writes go only through the submit_score() function, which rejects implausible scores. */
-const SB_URL='',SB_KEY='';
+const SB_URL='https://stywurikusiubvlqptyo.supabase.co',SB_KEY='sb_publishable_bKpKTRXx0UG_7KF14KU_mw_t4hiYnY4';
 const ONLINE=!!(SB_URL&&SB_KEY);
 let topCache=null,topState=ONLINE?'loading':'local';
-async function sbRpc(fn,body){const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function sbRpc(fn,body){const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!r.ok)throw new Error(fn+' '+r.status);const t=await r.text();return t?JSON.parse(t):null}
 async function fetchTop(){if(!ONLINE)return loadTop();try{const t=await sbRpc('top_scores',{p_limit:10});topCache=(t||[]).map(x=>({name:x.name,score:x.score}));topState='online'}catch(e){topState='offline'}return topCache||loadTop()}
 function currentTop(){return ONLINE&&topCache?topCache:loadTop()}
