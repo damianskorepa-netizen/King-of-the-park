@@ -56,10 +56,13 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .hero .side{width:15cqw;image-rendering:pixelated;margin-bottom:1cqw}
 .board{align-self:center;text-align:left;font-variant-numeric:tabular-nums}
 .board .lvl{margin-bottom:.6cqw}
-.champ{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:1.4cqw;background:rgba(255,210,58,.1);border:.3cqw solid #e8b52e;padding:.8cqw 1.4cqw;margin-bottom:.8cqw}
-.champ .crown{grid-row:span 2;font-size:6cqw;color:#ffd23a;line-height:1}
-.champ b{font-size:4cqw;color:#fff6d8;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.champ em{font-style:normal;font-size:4.6cqw;color:#ffd23a;line-height:1}
+.champ{--m:#ffd23a;--mb:#e8b52e;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;column-gap:1.4cqw;background:linear-gradient(rgba(255,255,255,.06),rgba(0,0,0,.12)),color-mix(in srgb,var(--m) 14%,transparent);border:.35cqw solid var(--mb);box-shadow:inset 0 0 0 .35cqw rgba(20,17,31,.55),.35cqw .35cqw 0 rgba(0,0,0,.35);padding:.8cqw 1.4cqw;margin-bottom:.8cqw;min-width:0}
+.champ.silver{--m:#dfe5f2;--mb:#aeb7cc}.champ.bronze{--m:#e79a5a;--mb:#b86a32}
+.champ .crown{grid-row:span 2;width:7cqw;height:auto;image-rendering:pixelated}
+.champ b{font-size:4cqw;color:#fff6d8;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.champ em{font-style:normal;font-size:4.6cqw;color:var(--m);line-height:1}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.8cqw}.duo .champ{padding:.6cqw 1cqw;column-gap:1cqw}
+.duo .champ .crown{width:4.4cqw}.duo .champ b{font-size:2.8cqw}.duo .champ em{font-size:3cqw}
 .board ol{margin:0;padding-left:3.4cqw;font-size:2.5cqw;display:grid;gap:.2cqw}
 .board li span:last-child{float:right;color:var(--burt)}
 .board li.me,.champ.me{color:#fff;background:rgba(159,224,122,.2)}
@@ -789,9 +792,14 @@ const PINKY_SRC=sideDog('pinky').toDataURL(),GOLDIE_SRC=flipH(sideDog('goldie'))
 
 function boardTag(){return topState==='online'?'· world':topState==='loading'?'· loading…':topState==='offline'?'· offline (this device)':'· this device'}
 function boardHTML(top,hl,n){if(!top.length)return'<p class="empty">No scores yet.<br>Be the first queen of the park!</p>';
-  const b=top[0],rest=top.slice(1,n);
-  return`<div class="champ${hl===0?' me':''}"><span class="crown">♛</span><b>${esc(b.name)}</b><em>${num(b.score)}</em></div>
-  <ol start="2">${rest.map((t,i)=>`<li class="${hl===i+1?'me':''}"><span>${esc(t.name)}</span><span>${num(t.score)}</span></li>`).join('')}</ol>`}
+  const box=(i,m)=>top[i]?`<div class="champ ${m}${hl===i?' me':''}"><img class="crown" src="${crownImg(m)}" alt=""><b>${esc(top[i].name)}</b><em>${num(top[i].score)}</em></div>`:'',rest=top.slice(3,n);
+  return box(0,'gold')+(top[1]?`<div class="duo">${box(1,'silver')}${box(2,'bronze')}</div>`:'')+
+  (rest.length?`<ol start="4">${rest.map((t,i)=>`<li class="${hl===i+3?'me':''}"><span>${esc(t.name)}</span><span>${num(t.score)}</span></li>`).join('')}</ol>`:'')}
+// pixel-art crowns for the podium boxes (gold, silver, bronze)
+const CROWN_PX=['.KK....KK....KK.','KLLK..KLLK..KLLK','KLLK..KLLK..KLLK','.KMK..KMMK..KMK.','.KMMKKMMMMKKMMK.','.KMMMMMMMMMMMMK.','.KLLLLLLLLLLLLK.','.KMMJJMMMMJJMMK.','.KSSSSSSSSSSSSK.','.KKKKKKKKKKKKKK.'];
+const CROWN_COL={gold:['#fff3a0','#ffd23a','#c8901a','#ff5fa8'],silver:['#ffffff','#cfd6e6','#8d95ab','#9fd0ff'],bronze:['#ffd0a0','#d88a4a','#9a5528','#9fe07a']},CROWN_IMG={};
+function crownImg(m){if(CROWN_IMG[m])return CROWN_IMG[m];const c=document.createElement('canvas');c.width=16;c.height=10;const g=c.getContext('2d'),[L,M,S,J]=CROWN_COL[m];
+  CROWN_PX.forEach((row,y)=>[...row].forEach((ch,x)=>{const col={K:'#14111f',L,M,S,J}[ch];if(col){g.fillStyle=col;g.fillRect(x,y,1,1)}}));return CROWN_IMG[m]=c.toDataURL()}
 function showTitle(fresh){state='title';PK=null;const top=currentTop();if(fresh!==false)refreshTop(()=>{if(state==='title'&&!$('screen').hidden&&$('screen').querySelector('.menu'))showTitle(false)});
   show(`<div class="menu">
     <h1>QUEEN OF THE PARK</h1>
