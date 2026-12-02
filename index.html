@@ -102,6 +102,8 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .bdtot.pop span{transform:scale(1.15)}
 .queenline{margin:.2cqw 0 0;font-size:3.6cqw;color:#ffd23a;text-shadow:.25cqw .25cqw 0 #6b2a1c;animation:fsPulse 1.2s ease-in-out infinite}
 .namerow{display:flex;gap:1.5cqw;align-items:center}
+.pnote{font-size:2cqw;color:var(--muted);margin:.6cqw 0 0}.plink{font:inherit;color:#9fd0ff;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.priv{display:block;font-size:2.3cqw;line-height:1.35}.priv p{margin:0 0 1cqw}.priv b{color:#ffd23a;font-weight:normal}.priv em{font-style:normal;color:#9fd0ff}
 .namerow input{font-family:var(--pix);font-size:3.4cqw;width:30cqw;padding:.4cqw 1cqw;border:0;background:#fff6d8;color:#1a1626;text-align:center;text-transform:uppercase}
 #pauseOv{cursor:pointer;background:rgba(18,14,30,.6)}
 #pauseOv b{font-size:7cqw;color:var(--burt);text-shadow:.5cqw .5cqw 0 #6b2a1c;letter-spacing:.06em}
@@ -763,7 +765,7 @@ const num=v=>v.toLocaleString('en-US');
 function fitScreen(){const s=$('screen');if(s.hidden)return;s.style.zoom='';for(let i=0;i<3;i++){const r=s.clientHeight/s.scrollHeight;if(r>=.995)break;s.style.zoom=((+s.style.zoom||1)*r*.99).toFixed(3)}}
 addEventListener('resize',()=>requestAnimationFrame(fitScreen));
 function show(html){setPlaying(false);const s=$('screen');s.style.zoom='';s.innerHTML=html;s.hidden=false;requestAnimationFrame(fitScreen);
-  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,all:showAll,rules:showRules,sound:showSound,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
+  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,all:showAll,privacy:showPrivacy,rules:showRules,sound:showSound,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
   const f=s.querySelector('input')||s.querySelector('[data-go=play]');try{f&&f.focus({preventScroll:true})}catch(_){}}
 function hide(){$('screen').hidden=true}
 function setPlaying(on){document.body.classList.toggle('playing',on)}
@@ -856,6 +858,16 @@ function showSound(){const row=(id,label)=>`<div class="snd" data-k="${id}"><spa
     r.querySelector('.sndm').onclick=()=>{SND[id+'On']=SND[id+'On']?0:1;sndSave();paint();if(SND[id+'On'])test(id)};
     r.querySelectorAll('.sndb').forEach(b=>b.onclick=()=>{SND[id]=Math.max(1,Math.min(10,SND[id]+ +b.dataset.d));SND[id+'On']=1;sndSave();paint();test(id)});
     r.querySelectorAll('.sndbar i').forEach(b=>b.onclick=()=>{SND[id]=+b.dataset.v;SND[id+'On']=1;sndSave();paint();test(id)})})}
+// privacy notice (CrazyGames: tell new players what the game stores)
+const CONTACT='';/* contact e-mail for deletion requests */
+function showPrivacy(){const back=state==='over'&&lastResult?'next':'menu';
+  show(`<h2 class="sm">Privacy</h2><div class="howto priv"><div>
+  <p><b>Queen of the Park</b> is made by <b>Bichon Games</b> (Prague, Czech Republic).</p>
+  <p><b>What we store.</b> Only when you save a score: the name you type, your score, laps, round length, the date and a random ID made on this device, so your scores stay together on the board. No account, no e-mail, no real name needed, no ads, no tracking, no cookies.</p>
+  <p><b>Where.</b> On our online leaderboard (Supabase, EU servers). Sound settings, your last name and the offline top 10 stay only in your browser.</p>
+  <p><b>Public.</b> Names and scores are visible to everyone on the leaderboard – please don't use your full real name. Rude names are blocked.</p>
+  <p><b>Delete.</b> ${CONTACT?'To have your scores removed, write to <em>'+CONTACT+'</em> with your name and score.':'To have your scores removed, contact Bichon Games with your name and score.'} Clearing your browser data removes everything stored on this device.</p>
+  </div></div><div class="btns"><button type="button" class="sec" data-go="${back}">◀ BACK</button></div>`)}
 function showRules(){if(!RULES)RULES=rulesCards();const ic=n=>`<img src="${RULES[n][0]}" alt="">`,
   sec=(img,t,body,cls='')=>`<section class="ht ${cls}">${img}<div><b>${t}</b>${body}</div></section>`;
   show(`<h2 class="sm">How to play</h2><div class="howto">
@@ -867,7 +879,7 @@ function showRules(){if(!RULES)RULES=rulesCards();const ic=n=>`<img src="${RULES
   ${sec(ic(6),'LAPS bar','<p>Fills with laps. <em>5</em> = bullet time: everyone else slows down. <em>10</em> = sausage rain: dogs stop to eat – easy laps! A bump with a dog costs one bar.</p>')}
   ${sec(ic(7),'How to get a big score','<ul><li><em>Keep JOY up</em> – it multiplies everything up to ×5 and fades when you stop.</li><li><em>Combo</em> grows ×1 … ×5 with each lap. A bite from a leashed dog resets it.</li><li><em>Loop groups</em> – one loop around several dogs pays for each of them.</li><li><em>Leashed dogs ×2</em>, <em>Pinky &amp; Goldie ×3</em>.</li><li><em>Switch direction</em> between laps, <em>drift</em>, <em>spin</em> and <em>squeeze</em> between two dogs.</li></ul>','wide')}
   ${sec(ic(9),'Avoid','<p>Poop is slippery: for a second you slide and only make wide turns. Bumping a dog costs a LAPS bar and two speed gears.</p>')}
-  </div><p class="lvl more">▼ scroll for more</p><div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button><button type="button" data-go="play">PLAY</button></div>`);
+  </div><p class="lvl more">▼ scroll for more</p><div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button><button type="button" class="sec" data-go="privacy">PRIVACY</button><button type="button" data-go="play">PLAY</button></div>`);
   const h=$('screen').querySelector('.howto'),m=$('screen').querySelector('.more');h.onscroll=()=>{m.style.visibility=h.scrollTop+h.clientHeight>=h.scrollHeight-4?'hidden':'visible'}}
 
 let lastResult=null;
@@ -960,7 +972,8 @@ function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o
   show(`<h2>Time's up!</h2><p class="stars" style="color:#ffd23a">${num(score)}</p>
   <div class="res"><span>Laps</span><span>${k.circles}</span><span>Dogs in the park</span><span>${dogs}</span></div>
   ${qual?`<p class="new">${rank===0?'NEW QUEEN OF THE PARK!':'TOP 10! You are #'+(rank+1)}</p>
-    <div class="namerow"><input id="nm" maxlength="12" placeholder="YOUR NAME" value="${esc(name)}" autocomplete="off"><button type="button" data-go="save">SAVE</button></div>`:''}
+    <div class="namerow"><input id="nm" maxlength="12" placeholder="YOUR NAME" value="${esc(name)}" autocomplete="off"><button type="button" data-go="save">SAVE</button></div>
+    <p class="pnote">${ONLINE?'Your name and score will be shown on the public leaderboard.':'Your name and score are saved on this device.'} <button type="button" class="plink" data-go="privacy">Privacy</button></p>`:''}
   <div class="btns"><button type="button" data-go="play">PLAY AGAIN</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="menu">MENU</button></div>`)}
 // keep the board clean: the same word list is checked again on the server (Supabase bad_words table)
 const BAD_SUB=["FUCK","FUK","FCK","FVCK","SHIT","CUNT","BITCH","DICK","PUSSY","WHORE","SLUT","NIGG","FAGGOT","RAPIST","PENIS","VAGINA","PORN","NAZI","HITLER","PEDOF","PEDOPH","ASSHOLE","DILDO","BOOB","WANK","TWAT","RETARD","BASTARD","MOTHERF","JIZZ","BLOWJOB","KURVA","KURWA","PICUS","PICOV","KOKOT","CURAK","CURACI","ZMRD","MRDA","MRDK","PRDEL","SRACK","CHCANK","DEBIL","KRETEN","BUZNA","BUZERANT","TEPLOUS","CIKAN","NEGR","JEBA","JEBE","JEBN","SUKAT","SUKAN","ZKURV","PRCAT","PRCAN","CUBKA","KUNDA","HOVADO","SIEG"],BAD_EX=["ASS","COCK","FAG","RAPE","CUM","SEX","ANAL","TITS","NIGA","PICA","PICO","SRAC","SS","KKK","HAJL","JEBAT","PEDO","HEIL"];
