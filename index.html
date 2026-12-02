@@ -367,10 +367,10 @@ function mouseDir(me){if(!mouse.on||!PK)return{x:0,y:0};const dx=mouse.lx/ZOOM+P
   wr.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;pos(e);mouse.on=true});
   wr.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')mouse.on=false});
   wr.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||state!=='play'||paused||e.target.closest('button'))return;pos(e);mouse.on=true;
-    if(e.button===0)barkGo();else if(e.button===2){if(PK.tReady)tornadoGo();else if(PK.dReady)discoGo()}});
+    if(e.button===0)barkGo();else if(e.button===2){if(PK.tReady&&PK.dReady)superGo();else if(PK.tReady)tornadoGo();else if(PK.dReady)discoGo()}});
   wr.addEventListener('contextmenu',e=>{if(state==='play')e.preventDefault()});
   addEventListener('keydown',e=>{if(/^(Arrow|Key[WASD]$)/.test(e.code))mouse.on=false})}
-function discoGo(){const k=PK;if(state!=='play'||paused||!k||k.tired||!k.dReady||k.disco)return;k.dReady=0;
+function discoGo(){const k=PK;if(state!=='play'||paused||!k||k.tired||!k.dReady||k.disco)return;if(k.tReady||k.tor>0)return superGo();k.dReady=0;
   let dir=0;for(const h of k.hist)dir+=h;k.disco={dir:dir<0?-1:1,acc:0,turns:0,t:0};
   k.banner={t:'DISCO SPIN!',life:110,big:false,col:'#ffd23a'};k.flash=5;shake=Math.max(shake,4);[784,988,1175,1568].forEach((f,i)=>tone(f,0,.12,'square',.05,i*.06))}
 // the bark: one bark for every lap (up to 5 stored); dogs close by hop away from Ketty
@@ -384,7 +384,12 @@ function barkGo(){const k=PK;if(state!=='play'||paused||!k||k.tired)return;if(k.
   if(scared)trick(scared>1?'SCATTER ×'+scared+'!':'SCARED!',60*scared*(scared>2?1.5:1),'#fff6d8');
   // a bark also wipes out Pinky's and Goldie's progress in lapping you
   for(const d of k.free)if(d.rival&&Math.abs(d.racc)>.3){d.racc=0;d.rlast=null;k.pop.push({x:d.x,y:d.y-14,t:'LAP RESET!',life:50,col:'rgb('+d.rcol+')'})}}
-function tornadoGo(){const k=PK;if(state!=='play'||paused||!k||k.tired||!k.tReady||k.tor>0)return;k.tReady=0;k.tor=TOR_LEN();
+// TORNADO DISCO SPIN: both power-ups together (or one fired while the other runs) – a much bigger disco circle,
+// spinning like the tornado: through dogs, felling trees, double points per turn
+function superGo(){const k=PK;k.dReady=0;k.tReady=0;k.tor=Math.max(k.tor,TOR_LEN());let dir=0;for(const h of k.hist)dir+=h;
+  k.disco={dir:k.disco?k.disco.dir:(dir<0?-1:1),acc:0,turns:0,t:0,sup:1};k.banner={t:'TORNADO DISCO SPIN!',life:140,big:true,col:'#ff8fe0'};k.flash=9;shake=Math.max(shake,9);
+  [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,0,.14,'square',.06,i*.06));tone(300,1200,.6,'sawtooth',.05)}
+function tornadoGo(){const k=PK;if(state!=='play'||paused||!k||k.tired||!k.tReady||k.tor>0)return;if(k.dReady||k.disco)return superGo();k.tReady=0;k.tor=TOR_LEN();
   k.banner={t:'PINKY TORNADO!',life:110,big:false,col:'#ff5fa8'};k.flash=5;shake=Math.max(shake,5);tone(300,1200,.5,'sawtooth',.05);tone(600,2400,.5,'square',.03,.05)}
 function addScore(v,x,y){const k=PK;score+=v;k.bump=14;if(x!==undefined)k.pop.push({x,y,t:'+'+v,life:70,col:'#ffe27a',big:1});
   while(k.ms<MILE.length&&score>=MILE[k.ms])milestone(MILE[k.ms++])}
@@ -470,11 +475,11 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
   for(let ai=k.away.length-1;ai>=0;ai--){const w=k.away[ai];if(--w.t>0)continue;k.away.splice(ai,1);const d=w.d;[d.x,d.y]=offSpot(k);d.vx=d.vy=0;d.rest=90;d.racc=0;d.rlast=null;d.flee=0;k.free.push(d);
     k.pop.push({...edgePop(k,d.x,d.y),t:d.name+' IS BACK!',life:90,col:'rgb('+d.rcol+')',big:2,rot:0});tone(1760,1320,.12,'square',.05)}
   // disco spin: Ketty runs a big circle (radius ~64 px, six or seven big dogs across) at full speed
-  if(k.disco){const v=MAX*4.5,w=v/64;/* three times faster than a normal run: the same 2 turns in a third of the time */me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
+  if(k.disco){const v=MAX*4.5*(k.disco.sup?1.35:1),w=v/(k.disco.sup?110:64);/* three times faster than a normal run: the same 2 turns in a third of the time */me.head=(me.head===undefined?me.ang:me.head)+k.disco.dir*w;me.vx=Math.cos(me.head)*v;me.vy=Math.sin(me.head)*v;collide6(me);me.ang=me.head;me.anim+=v*.15;me.slide=0}
   else {const kx=(keys6.r-keys6.l)+joyV.x,ky=(keys6.d-keys6.u)+joyV.y,m=mouseDir(me);moveMe6(me,kx||ky?kx:m.x,kx||ky?ky:m.y,MAX*1.5,k.slipT>0)}
       if(k.tor>0)fellTrees(k,me);;
   if(k.disco){const dc=k.disco;let dh=me.head-ph;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;dc.acc+=Math.abs(dh);dc.t++;
-    if(dc.acc>=Math.PI*2){dc.acc-=Math.PI*2;dc.turns++;const base=[600,1000][dc.turns-1];trick(dc.turns<2?'DISCO TURN!':'DISCO FEVER!',base,['#9fe0ff','#ff5fa8'][dc.turns-1],'spin');
+    if(dc.acc>=Math.PI*2){dc.acc-=Math.PI*2;dc.turns++;const base=[600,1000][dc.turns-1]*(dc.sup?2:1);trick(dc.sup?(dc.turns<2?'SUPER TURN!':'TORNADO DISCO FEVER!'):dc.turns<2?'DISCO TURN!':'DISCO FEVER!',base,dc.sup?['#ff8fe0','#ffd23a'][dc.turns-1]:['#9fe0ff','#ff5fa8'][dc.turns-1],'spin');
       if(dc.turns>=2){k.disco=null;k.hist.length=0;shake=Math.max(shake,6)}}
     else if(dc.t>10*FPS)k.disco=null}
   if(k.slipT>0&&!(tick%3))k.dust.push({x:me.x+(Math.random()*4-2),y:me.y+(Math.random()*4-2),l:28,poo:1});
@@ -795,7 +800,7 @@ function showRules(){if(!RULES)RULES=rulesCards();const ic=n=>`<img src="${RULES
   ${sec(ic(0),'The goal','<p>You have <em>40 seconds</em>. Run circles around dogs. Every lap gives <em>points</em>, <em>extra time</em> (up to +1.5 s – less the more you already have, a round can last at most 2 minutes) and brings <em>a new dog</em> to the park.</p>')}
   ${sec('<div class="keys"><kbd>←↑↓→</kbd><kbd>WASD</kbd></div>','Controls','<p>Arrows / WASD or the joystick: run. Hold a direction and Ketty shifts up to <em>SPEED 6</em>. Let go and she slides – give gas to steer the drift.</p><p><kbd>X</kbd> bark · <kbd>SPACE</kbd> tornado · <kbd>E</kbd> disco spin</p><p>Mouse: Ketty runs to the cursor · left click bark · right click power-up</p>')}
   ${sec(`<img class="px big" src="${PINKY_SRC}" alt="">`,'Pinky','<p>The 6th dog, pink jacket. She races <em>around you</em>. If she laps you first: <em class="bad">−5 s</em>, less joy. Lap her first: <em>×3 points</em>, she runs off for 10 s and you get the <em class="pk">PINKY TORNADO</em> – spin for 4 s, pass straight through dogs and <em>fell trees</em> (TIMBER! +400).</p>','pinky')}
-  ${sec(`<img class="px big" src="${GOLDIE_SRC}" alt="">`,'Goldie','<p>The 12th dog, golden disco hoodie. Same race as Pinky. Lap her first: <em>×3 points</em> and the <em class="gd">DISCO SPIN</em> – Ketty whizzes round a big circle through the dogs, two quick turns, up to <em>1,600 points</em>.</p>','goldie')}
+  ${sec(`<img class="px big" src="${GOLDIE_SRC}" alt="">`,'Goldie','<p>The 12th dog, golden disco hoodie. Same race as Pinky. Lap her first: <em>×3 points</em> and the <em class="gd">DISCO SPIN</em> – Ketty whizzes round a big circle through the dogs, two quick turns, up to <em>1,600 points</em>. Have both power-ups? Fire them together for the <em class="pk">TORNADO DISCO SPIN</em>: a huge circle that fells trees, double points.</p>','goldie')}
   ${sec('<div class="woof">WOOF!</div>','Bark','<p>One bark per lap (max 5). Dogs nearby <em>hop away</em> and you can run through them, Pinky and Goldie <em>lose their lap</em>, eating dogs drop their sausage.</p>')}
   ${sec(ic(6),'LAPS bar','<p>Fills with laps. <em>5</em> = bullet time: everyone else slows down. <em>10</em> = sausage rain: dogs stop to eat – easy laps! A bump with a dog costs one bar.</p>')}
   ${sec(ic(7),'How to get a big score','<ul><li><em>Keep JOY up</em> – it multiplies everything up to ×5 and fades when you stop.</li><li><em>Combo</em> grows ×1 … ×5 with each lap. A bite from a leashed dog resets it.</li><li><em>Loop groups</em> – one loop around several dogs pays for each of them.</li><li><em>Leashed dogs ×2</em>, <em>Pinky &amp; Goldie ×3</em>.</li><li><em>Switch direction</em> between laps, <em>drift</em>, <em>spin</em> and <em>squeeze</em> between two dogs.</li></ul>','wide')}
