@@ -896,7 +896,7 @@ const SCORE_AUD={};
 function scoreBuf(v){if(!AC)return Promise.resolve(null);const f=v>SCORE_MAX?'more':v;return SCORE_AUD[f]||(SCORE_AUD[f]=fetch('assets/voice/score-'+f+'.mp3').then(r=>r.ok?r.arrayBuffer():null)
   .then(b=>b?new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)):null).catch(()=>null))}
 function callScore(v){if(muted||!voiceVol())return;scoreBuf(v).then(buf=>{if(!buf)return;
-  try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=1.0*voiceVol();s.connect(g);g.connect(master);s.start()}catch(_){}});
+  try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=.88*voiceVol();s.connect(g);g.connect(master);s.start()}catch(_){}});
   if(PK)scoreBuf(scoreCallAt((PK.sc||0)))}/* get the next one ready */
 // the announcer's priorities: 4 = round end / super moves, 3 = power-ups and rivals, 2 = big tricks, 1 = small stuff.
 // A more important line cuts in; an equal or smaller one waits (only the best one waiting is kept) or is dropped if trivial.
@@ -928,7 +928,8 @@ function annStop(){if(annSrc){try{annSrc.forEach(s=>s.stop())}catch(_){}annSrc=n
 const annBusy=()=>!!(AC&&AC.currentTime<annEnd);
 let sayPrio=0,sayNext=null;
 function say(t,prio){if(!AC||muted||!voiceVol())return;prio=Math.max(prio||0,annPrio(t));
-  if(annBusy()&&sayPrio>0&&prio<=sayPrio){if(prio>=2&&(!sayNext||prio>=sayNext.prio))sayNext={t,prio};return}
+  // she always finishes her sentence: anything said meanwhile waits (only the most important one is kept, trivia is dropped)
+  if(annBusy()&&sayPrio>0){if(prio>=2&&(!sayNext||prio>=sayNext.prio))sayNext={t,prio};return}
   const c=annCore(t);if(!c.x||!ANN_KEYS.has(annKey(c.x)))return;const h=prio>=3&&!c.fixed?Math.random()*HYPE.length|0:-1;
   const need=(h>=0?['hype-'+h]:[]).concat('ann-'+annKey(c.x));
   // not loaded yet (first seconds of a round): wait for the recording, but only say it if it's still fresh
