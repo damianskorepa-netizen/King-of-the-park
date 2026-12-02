@@ -140,6 +140,7 @@ body:not(.playing) #pauseB,body:not(.playing) #restartB{display:none}
 body:not(.playing) #bar #fs{background:var(--burt);color:#1a1626;font-size:22px;padding:5px 18px;opacity:1;box-shadow:0 3px 0 #8a4f16;animation:fsPulse 1.6s ease-in-out infinite}
 @keyframes fsPulse{50%{transform:scale(1.08)}}
 @media (pointer:coarse){body:not(.playing) #bar{right:auto;left:max(8px,env(safe-area-inset-left,0px));flex-wrap:nowrap}body:not(.playing) .ov{padding-top:calc(2cqw + 40px)}}
+@keyframes nope{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.nope{animation:nope .25s 2}
 </style>
 </head>
 <body>
@@ -960,7 +961,12 @@ function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o
   ${qual?`<p class="new">${rank===0?'NEW QUEEN OF THE PARK!':'TOP 10! You are #'+(rank+1)}</p>
     <div class="namerow"><input id="nm" maxlength="12" placeholder="YOUR NAME" value="${esc(name)}" autocomplete="off"><button type="button" data-go="save">SAVE</button></div>`:''}
   <div class="btns"><button type="button" data-go="play">PLAY AGAIN</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="menu">MENU</button></div>`)}
+// keep the board clean: the same word list is checked again on the server (Supabase bad_words table)
+const BAD_SUB=["FUCK","FUK","FCK","FVCK","SHIT","CUNT","BITCH","DICK","PUSSY","WHORE","SLUT","NIGG","FAGGOT","RAPIST","PENIS","VAGINA","PORN","NAZI","HITLER","PEDOF","PEDOPH","ASSHOLE","DILDO","BOOB","WANK","TWAT","RETARD","BASTARD","MOTHERF","JIZZ","BLOWJOB","KURVA","KURWA","PICUS","PICOV","KOKOT","CURAK","CURACI","ZMRD","MRDA","MRDK","PRDEL","SRACK","CHCANK","DEBIL","KRETEN","BUZNA","BUZERANT","TEPLOUS","CIKAN","NEGR","JEBA","JEBE","JEBN","SUKAT","SUKAN","ZKURV","PRCAT","PRCAN","CUBKA","KUNDA","HOVADO","SIEG"],BAD_EX=["ASS","COCK","FAG","RAPE","CUM","SEX","ANAL","TITS","NIGA","PICA","PICO","SRAC","SS","KKK","HAJL","JEBAT","PEDO","HEIL"];
+function badName(n){const t=n.toUpperCase().replace(/[0134578$@]/g,c=>'OIEASTBSA'['0134578$@'.indexOf(c)]),j=t.replace(/[^A-Z]/g,''),jc=j.replace(/(.)\1+/g,'$1'),parts=t.replace(/[^A-Z ]/g,' ').split(/ +/);
+  return BAD_SUB.some(w=>j.includes(w)||jc.includes(w))||BAD_EX.some(w=>parts.includes(w)||j===w)}
 function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;const name=(inp.value.trim().replace(/[^A-Za-z0-9 _.\-]/g,'')||'KETTY').slice(0,12).toUpperCase();
+  if(badName(name)){inp.value='';inp.placeholder='NICE NAME ONLY!';inp.classList.remove('nope');void inp.offsetWidth;inp.classList.add('nope');tone(200,120,.15,'square',.06);return}
   try{localStorage.setItem(NAME_KEY,name)}catch(_){}const res=lastResult;lastResult=null;
   // always keep the local list too
   const top=loadTop();top.push({name,score:res.score});top.sort((a,b)=>b.score-a.score);saveTop(top.slice(0,10));
