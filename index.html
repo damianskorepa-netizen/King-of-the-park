@@ -883,15 +883,16 @@ function callScore(v){if(!SPEECH||muted||!voiceVol())return;try{speechSynthesis.
 // A more important line cuts in; an equal or smaller one waits (only the best one waiting is kept) or is dropped if trivial.
 // When it's quiet she happily calls out the small stuff too.
 function annPrio(t){t=String(t).toUpperCase();
-  if(/QUEEN|OUT OF BREATH|TOP TEN|WELL RUN|IS HERE|IS BACK|TORNADO DISCO|SCARY BEAST|PINKY TORNADO|DISCO SPIN|SAUSAGE|BULLET/.test(t))return 4;
+  if(/QUEEN|OUT OF BREATH|TOP TEN|WELL RUN|TIMBER|IS HERE|IS BACK|TORNADO DISCO|SCARY BEAST|PINKY TORNADO|DISCO SPIN|SAUSAGE|BULLET/.test(t))return 4;
   if(/LAPPED BY/.test(t))return 3;
   if(/READY|LAP ×3|TIMBER|MEGA|GROUP|FEVER|SUPER/.test(t))return 2;return 1}
 // what the announcer actually says: plain American English (no symbols, numbers spelled out), a hype word and a pause before the big calls
 const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
-const SAYFIX={"PINKY IS HERE":"Pinky ... is in the ring","GOLDIE IS HERE":"Goldie ... is in the ring","PINKY IS BACK":"Pinky is back in the ring","GOLDIE IS BACK":"Goldie is back in the ring",
+const SAYFIX={"TIMBER":"=Oh no! It isn't a dog... it's a beaver!","PINKY IS HERE":"Pinky ... is in the ring","GOLDIE IS HERE":"Goldie ... is in the ring","PINKY IS BACK":"Pinky is back in the ring","GOLDIE IS BACK":"Goldie is back in the ring",
   "LAPPED BY PINKY":"Pinky lapped you","LAPPED BY GOLDIE":"Goldie lapped you","YUCK! SLIPPY":"Yuck! Slippery","BUMP! −1 LAP":"Bump! Minus one lap","WATCH OUT, LEASH":"Watch out! Dog on a leash",
   "OUT OF BREATH":"Ketty is out of breath","SAUSAGE RAIN":"It's raining sausages","SCARED":"Scared him","GRR":"","RUFF":"","WOOF":"","ROOOAR":""};
 function annText(t,big){let x=String(t).toUpperCase().replace(/[!?.]+$/,'').trim();for(const k in SAYFIX)if(x.startsWith(k)){x=SAYFIX[k];break}
+  if(x.startsWith('='))return x.slice(1);// a fixed line, said exactly as written
   x=x.replace(/×\s*(\d+)/g,(m,n)=>' times '+(NUMW[+n]||n)).replace(/[−-]\s*(\d+)/g,(m,n)=>' minus '+(NUMW[+n]||n)).replace(/[!?]/g,'.').toLowerCase().replace(/\s+/g,' ').trim();
   if(!x)return'';x=x.charAt(0).toUpperCase()+x.slice(1);
   if(!big)return x+'!';
