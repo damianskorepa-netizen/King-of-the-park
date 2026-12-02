@@ -1015,10 +1015,12 @@ function frame(t){requestAnimationFrame(frame);if(!last)last=t;acc+=Math.min(100
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let installEv=null;
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+// on a game portal (CrazyGames etc.) the game runs inside their iframe: no install button, no offline worker
+const EMBED=(()=>{try{return window.top!==window.self||/crazygames/i.test(location.hostname+document.referrer)}catch(_){return true}})();
+if(!EMBED&&'serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const onMenu=()=>!$('screen').hidden&&$('screen').querySelector('.menu');
 // on phones the button is always offered (some browsers never send the install prompt): without the prompt it shows how to do it by hand
-function canInstall(){return !STANDALONE&&(!!installEv||TOUCH)}
+function canInstall(){return !EMBED&&!STANDALONE&&(!!installEv||TOUCH)}
 const INAPP=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|WhatsApp/i.test(navigator.userAgent),SAMSUNG=/SamsungBrowser/i.test(navigator.userAgent),FIREFOX=/Firefox|FxiOS/i.test(navigator.userAgent);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(onMenu())showTitle(false)});
 addEventListener('appinstalled',()=>{installEv=null;if(onMenu())showTitle(false)});
