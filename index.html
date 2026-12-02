@@ -742,7 +742,7 @@ const SB_URL='https://stywurikusiubvlqptyo.supabase.co',SB_KEY='sb_publishable_b
 const ONLINE=!!(SB_URL&&SB_KEY);
 let topCache=null,topState=ONLINE?'loading':'local';
 async function sbRpc(fn,body){const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok)throw new Error(fn+' '+r.status);const t=await r.text();return t?JSON.parse(t):null}
+  if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(_){}throw new Error(fn+' '+r.status+' '+m)}const t=await r.text();return t?JSON.parse(t):null}
 async function fetchTop(){if(!ONLINE)return loadTop();try{const t=await sbRpc('top_scores',{p_limit:10});topCache=(t||[]).map(x=>({name:x.name,score:x.score}));topState='online'}catch(e){topState='offline'}return topCache||loadTop()}
 function currentTop(){return ONLINE&&topCache?topCache:loadTop()}
 // refresh the board shown on screen once the online top 10 arrives
@@ -943,13 +943,18 @@ function badName(n){const t=n.toUpperCase().replace(/[0134578$@]/g,c=>'OIEASTBSA
   return BAD_SUB.some(w=>j.includes(w)||jc.includes(w))||BAD_EX.some(w=>parts.includes(w)||j===w)}
 function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;const name=(inp.value.trim().replace(/[^A-Za-z0-9 _.\-]/g,'')||'KETTY').slice(0,12).toUpperCase();
   if(badName(name)){inp.value='';inp.placeholder='NICE NAME ONLY!';inp.classList.remove('nope');void inp.offsetWidth;inp.classList.add('nope');tone(200,120,.15,'square',.06);return}
-  try{localStorage.setItem(NAME_KEY,name)}catch(_){}const res=lastResult;lastResult=null;
-  // always keep the local list too
-  const top=loadTop();top.push({name,score:res.score});top.sort((a,b)=>b.score-a.score);saveTop(top.slice(0,10));
-  if(!ONLINE){const t=loadTop();showTop(t.findIndex(t=>t.name===name&&t.score===res.score),false);return}
-  inp.disabled=true;const btn=$('screen').querySelector('[data-go=save]');if(btn)btn.textContent='SAVING…';
-  sbRpc('submit_score',{p_name:name,p_score:res.score,p_laps:res.laps,p_seconds:res.seconds})
-    .catch(()=>{topState='offline'}).then(()=>fetchTop()).then(t=>{const hl=t.findIndex(x=>x.name===name&&x.score>=res.score);showTop(hl,false)})}
+  const res=lastResult,keepLocal=()=>{try{localStorage.setItem(NAME_KEY,name)}catch(_){}const top=loadTop();top.push({name,score:res.score});top.sort((a,b)=>b.score-a.score);saveTop(top.slice(0,10))};
+  if(!ONLINE){lastResult=null;keepLocal();const t=loadTop();showTop(t.findIndex(t=>t.name===name&&t.score===res.score),false);return}
+  inp.disabled=true;const btn=$('screen').querySelector('[data-go=save]'),lbl=btn&&btn.textContent;if(btn)btn.textContent='SAVING…';
+  sbRpc('submit_score',{p_name:name,p_score:res.score,p_laps:res.laps,p_seconds:res.seconds,p_player:playerId()})
+    .then(()=>{lastResult=null;keepLocal();return fetchTop()},e=>{
+      // the server refused the name: let the player pick another one
+      if(/rude name/.test(e.message)){inp.disabled=false;inp.value='';inp.placeholder='NICE NAME ONLY!';if(btn)btn.textContent=lbl;inp.classList.remove('nope');void inp.offsetWidth;inp.classList.add('nope');tone(200,120,.15,'square',.06);inp.focus();return null}
+      lastResult=null;keepLocal();topState='offline';return fetchTop()})
+    .then(t=>{if(!t)return;const hl=t.findIndex(x=>x.name===name&&x.score>=res.score);showTop(hl,false)})}
+// a random secret id for this install: the board keeps one best score per player, so equal names don't hide each other
+function playerId(){let id='';try{id=localStorage.getItem('kotp-player')||''}catch(_){}
+  if(!/^[0-9a-f-]{36}$/.test(id)){id=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));try{localStorage.setItem('kotp-player',id)}catch(_){}}return id}
 function start(){hide();setPlaying(true);setTimeout(()=>{scoreBuf(50000);annPreload()},400);score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
 function setPause(v){paused=v&&state==='play';$('pauseOv').hidden=!paused;$('pauseB').textContent=paused?'CONTINUE':'PAUSE'}
 function toggleMute(){muted=!muted;if(muted)annStop();$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
