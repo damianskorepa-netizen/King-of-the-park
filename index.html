@@ -881,12 +881,14 @@ if(SPEECH){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
 const SCORE_CALLS=[50000,100000,200000,500000,750000,1000000];
 function scoreCallAt(i){return i<SCORE_CALLS.length?SCORE_CALLS[i]:1000000+(i-SCORE_CALLS.length+1)*250000}
 function numWords(v){return v>=1000000?(v%1000000?(v/1000000).toString().replace('.',' point ')+' million':(v/1000000===1?'one million':v/1000000+' million')):(v/1000)+' thousand'}
-function callScore(v){if(!SPEECH||muted||!voiceVol())return;try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v).replace(/^./,c=>c.toUpperCase())+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-US';if(scoreVoice)u.voice=scoreVoice;
+function callScore(v,tries=0){if(!SPEECH||muted||!voiceVol())return;if(speechSynthesis.speaking&&sayPrio>=6){if(tries<6)setTimeout(()=>callScore(v,tries+1),700);return}try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v).replace(/^./,c=>c.toUpperCase())+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-US';if(scoreVoice)u.voice=scoreVoice;
   u.rate=.8;u.pitch=.3;/* deep, slow, gravelly */u.volume=voiceVol();speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
 // the announcer's priorities: 4 = round end / super moves, 3 = power-ups and rivals, 2 = big tricks, 1 = small stuff.
 // A more important line cuts in; an equal or smaller one waits (only the best one waiting is kept) or is dropped if trivial.
 // When it's quiet she happily calls out the small stuff too.
 function annPrio(t){t=String(t).toUpperCase();
+  // above everything (even the score caller): the beaver, Pinky, Goldie, sausage rain, bullet time
+  if(/TIMBER|BEAVER|PINKY|GOLDIE|SAUSAGE|BULLET/.test(t))return 6;
   if(/QUEEN|OUT OF BREATH|TOP TEN|WELL RUN|TIMBER|IS HERE|IS BACK|TORNADO DISCO|SCARY BEAST|PINKY TORNADO|DISCO SPIN|SAUSAGE|BULLET/.test(t))return 4;
   if(/LAPPED BY/.test(t))return 3;
   if(/READY|LAP ×3|TIMBER|MEGA|GROUP|FEVER|SUPER/.test(t))return 2;return 1}
