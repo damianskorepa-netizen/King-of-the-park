@@ -338,7 +338,7 @@ function initPark(){PK={felled:new Map(),bd:{},time:0,me:{x:240,y:250,vx:0,vy:0,
 /* ---------- power-ups from the circle bar ---------- */
 const BT_LEN=()=>5*FPS,EAT_LEN=()=>6*FPS;
 // 5 circles: bullet time — everyone but Ketty moves at a third of the speed for 5 s
-function bulletTime(){const k=PK;k.bt=BT_LEN();k.flash=6;
+function bulletTime(){const k=PK;k.bt=BT_LEN();k.flash=6;say('BULLET TIME!',6);
   tone(880,110,1.1,'sawtooth',.05);tone(440,55,1.2,'triangle',.07)}
 // 10 circles: buřty rain from the sky, one next to every dog; the dogs go for them and stand still while eating
 function dropFood(){const k=PK,dogs=k.free.concat(k.owners.filter(o=>!o.pass).map(o=>o.dog));
@@ -883,12 +883,13 @@ function numWords(v){return v>=1000000?(v%1000000?(v/1000000).toString().replace
 // the score voice: pre-made robot recordings (eSpeak, pitched down, ring-modulated) played through Web Audio,
 // so they can talk right over the announcer. Falls back to browser speech where the files can't be loaded.
 const SCORE_AUD={};
+const ANN_LIST=["goldie-is-in-the-ring","pinky-is-in-the-ring","pinky-is-back-in-the-ring","goldie-is-back-in-the-ring","watch-out-dog-on-a-leash","new-dog","pinky-lapped-you","goldie-lapped-you","lap-reset","bump-minus-one-lap","yuck-slippery","leash-lap-times-two","pinky-lap-times-three","goldie-lap-times-three","disco-spin-ready","tornado-ready","scary-beast","spin","oh-no-it-isnt-a-dog-its-a-beaver","super-turn","tornado-disco-fever","disco-turn","disco-fever","tight-squeeze","squeeze","mega-drift","drift","switch","scared-him","disco-spin","ketty-is-out-of-breath","pinky-tornado","its-raining-sausages","tornado-disco-spin","bullet-time","group-times-two","scatter-times-two","group-times-three","scatter-times-three","group-times-four","scatter-times-four","group-times-five","scatter-times-five","group-times-six","scatter-times-six","group-times-seven","scatter-times-seven","group-times-eight","scatter-times-eight","group-times-nine","scatter-times-nine","switch-times-two","switch-times-three","switch-times-four","switch-times-five","well-run","you-are-the-first-queen-of-the-park","second-best-so-close","third-place","youre-fourth-mister","youre-fifth-mister","youre-sixth-mister","youre-seventh-mister","youre-eighth-mister","youre-ninth-mister","youre-tenth-mister"];
 function scoreBuf(v){if(!AC||v>10e6)return Promise.resolve(null);return SCORE_AUD[v]||(SCORE_AUD[v]=fetch('assets/voice/score-'+v+'.mp3').then(r=>r.ok?r.arrayBuffer():null)
   .then(b=>b?new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)):null).catch(()=>null))}
 function callScore(v){if(muted||!voiceVol())return;scoreBuf(v).then(buf=>{if(!buf){callScoreTTS(v);return}
   try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=1.4*voiceVol();s.connect(g);g.connect(master);s.start()}catch(_){}});
   if(PK)scoreBuf(scoreCallAt((PK.sc||0)))}// get the next one ready
-function callScoreTTS(v,tries=0){if(!SPEECH||muted||!voiceVol())return;if(speechSynthesis.speaking&&sayPrio>=6){if(tries<6)setTimeout(()=>callScoreTTS(v,tries+1),700);return}try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v).replace(/^./,c=>c.toUpperCase())+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-US';if(scoreVoice)u.voice=scoreVoice;
+function callScoreTTS(v,tries=0){if(!SPEECH||muted||!voiceVol())return;if(annBusy()&&sayPrio>=6){if(tries<6)setTimeout(()=>callScoreTTS(v,tries+1),700);return}try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v).replace(/^./,c=>c.toUpperCase())+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-US';if(scoreVoice)u.voice=scoreVoice;
   u.rate=.8;u.pitch=.3;/* deep, slow, gravelly */u.volume=voiceVol();speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
 // the announcer's priorities: 4 = round end / super moves, 3 = power-ups and rivals, 2 = big tricks, 1 = small stuff.
 // A more important line cuts in; an equal or smaller one waits (only the best one waiting is kept) or is dropped if trivial.
@@ -904,20 +905,36 @@ const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine
 const SAYFIX={"TIMBER":"=Oh no! It isn't a dog... it's a beaver!","PINKY IS HERE":"Pinky ... is in the ring","GOLDIE IS HERE":"Goldie ... is in the ring","PINKY IS BACK":"Pinky is back in the ring","GOLDIE IS BACK":"Goldie is back in the ring",
   "LAPPED BY PINKY":"Pinky lapped you","LAPPED BY GOLDIE":"Goldie lapped you","YUCK! SLIPPY":"Yuck! Slippery","BUMP! −1 LAP":"Bump! Minus one lap","WATCH OUT, LEASH":"Watch out! Dog on a leash",
   "OUT OF BREATH":"Ketty is out of breath","SAUSAGE RAIN":"It's raining sausages","SCARED":"Scared him","GRR":"","RUFF":"","WOOF":"","ROOOAR":""};
-function annText(t,big){if(String(t).startsWith('='))return String(t).slice(1);let x=String(t).toUpperCase().replace(/[!?.]+$/,'').trim();for(const k in SAYFIX)if(x.startsWith(k)){x=SAYFIX[k];break}
-  if(x.startsWith('='))return x.slice(1);// a fixed line, said exactly as written
+function annCore(t){if(String(t).startsWith('='))return{x:String(t).slice(1),fixed:1};let x=String(t).toUpperCase().replace(/[!?.]+$/,'').trim();for(const k in SAYFIX)if(x.startsWith(k)){x=SAYFIX[k];break}
+  if(x.startsWith('='))return{x:x.slice(1),fixed:1};/* a fixed line, said exactly as written */
   x=x.replace(/×\s*(\d+)/g,(m,n)=>' times '+(NUMW[+n]||n)).replace(/[−-]\s*(\d+)/g,(m,n)=>' minus '+(NUMW[+n]||n)).replace(/[!?]/g,'.').toLowerCase().replace(/\s+/g,' ').trim();
-  if(!x)return'';x=x.charAt(0).toUpperCase()+x.slice(1);
-  if(!big)return x+'!';
-  const hype=['Oh my god!','Here we go!','Ladies and gentlemen,','Are you kidding me?!','By god!','Unbelievable!','Holy cow!'][Math.random()*7|0];
-  return hype+' ... '+x+'!'}// lower case on purpose: some voices spell out short words written in capitals
+  if(!x)return{x:''};return{x:x.charAt(0).toUpperCase()+x.slice(1)+'!'}}/* lower case on purpose: some voices spell out short words written in capitals */
+const HYPE=['Oh my god!','Here we go!','Ladies and gentlemen,','Are you kidding me?!','Unbelievable!','Holy cow!','Yeehaw!',"Hold on to your hats, y'all!","Well, I'll be!",'Giddy up!'];
+function annText(t,big){const c=annCore(t);if(!c.x)return'';return big&&!c.fixed?HYPE[Math.random()*HYPE.length|0]+' ... '+c.x:c.x}
+// the host's recorded lines (Kokoro neural voice 'af_heart'): assets/voice/ann-<key>.mp3, hype words as hype-<n>.mp3; anything not recorded falls back to speech
+const annKey=x=>String(x).toLowerCase().replace(/'/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const ANN_KEYS=new Set(ANN_LIST),ANN_AUD={};let annSrc=null,annEnd=0;
+function annBuf(f){if(!AC)return Promise.resolve(null);return ANN_AUD[f]||(ANN_AUD[f]=fetch('assets/voice/'+f+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b?new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)):null).then(b=>(ANN_AUD[f].buf=b,b)).catch(()=>null))}
+function annPreload(){if(!AC)return;HYPE.forEach((_,i)=>annBuf('hype-'+i));ANN_LIST.forEach(k=>annBuf('ann-'+k))}
+const annReady=f=>ANN_AUD[f]&&ANN_AUD[f].buf;
+function annStop(){if(annSrc){try{annSrc.forEach(s=>s.stop())}catch(_){}annSrc=null}annEnd=0}
+const annBusy=()=>(SPEECH&&speechSynthesis.speaking)||(AC&&AC.currentTime<annEnd);
+// play a recorded line (with a hype word in front for the big calls); false if it isn't recorded/loaded yet
+function annPlay(core,hype,prio,done){const k='ann-'+annKey(core);if(!AC||!ANN_KEYS.has(annKey(core))){return false}if(!annReady(k)){annBuf(k);return false}
+  const parts=[];if(hype>=0&&annReady('hype-'+hype))parts.push(ANN_AUD['hype-'+hype].buf);parts.push(ANN_AUD[k].buf);
+  try{annStop();if(SPEECH)speechSynthesis.cancel();const g=AC.createGain();g.gain.value=1.3*voiceVol();g.connect(master);let t=AC.currentTime+.02;annSrc=[];
+    parts.forEach((b,i)=>{const s=AC.createBufferSource();s.buffer=b;s.connect(g);s.start(t);annSrc.push(s);t+=b.duration-(i<parts.length-1?.12:0)});
+    annEnd=t;const my=annSrc;setTimeout(()=>{if(annSrc===my){annSrc=null;done()}},(t-AC.currentTime)*1000);return true}catch(_){return false}}
 let sayPrio=0,sayNext=null;
-function say(t,prio){if(!SPEECH||muted||!voiceVol())return;prio=Math.max(prio||0,annPrio(t));const busy=speechSynthesis.speaking&&sayPrio>0;
+function say(t,prio){if((!SPEECH&&!AC)||muted||!voiceVol())return;prio=Math.max(prio||0,annPrio(t));const busy=annBusy()&&sayPrio>0;
   if(busy&&prio<=sayPrio){if(prio>=2&&(!sayNext||prio>=sayNext.prio))sayNext={t,prio};return}
-  const big=prio>=3,txt=annText(t,big);
-  if(!txt)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annVoice)u.voice=annVoice;
+  const big=prio>=3,c=annCore(t);if(!c.x)return;const h=big&&!c.fixed?Math.random()*HYPE.length|0:-1;
+  const fin=()=>{if(sayPrio!==prio)return;sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)};
+  if(annPlay(c.x,h,prio,fin)){sayPrio=prio;sayT=performance.now();return}
+  if(!SPEECH)return;const txt=h>=0?HYPE[h]+' ... '+c.x:c.x;
+  try{annStop();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annVoice)u.voice=annVoice;
     u.rate=big?.98:1.08;u.pitch=big?1.15:1.05;u.volume=voiceVol();sayPrio=prio;
-    u.onend=()=>{if(sayPrio!==prio)return;sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)};
+    u.onend=fin;
     speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
 function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[id]=k.bd[id]||{b:0,p:0,n:0});
   const ic=bdIcons(),rows=BD_ROWS.filter(([id])=>bd[id].p>0||id==='laps'),max=Math.max(1,...rows.map(([id])=>bd[id].p)),
@@ -951,9 +968,9 @@ function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;
   inp.disabled=true;const btn=$('screen').querySelector('[data-go=save]');if(btn)btn.textContent='SAVING…';
   sbRpc('submit_score',{p_name:name,p_score:res.score,p_laps:res.laps,p_seconds:res.seconds})
     .catch(()=>{topState='offline'}).then(()=>fetchTop()).then(t=>{const hl=t.findIndex(x=>x.name===name&&x.score>=res.score);showTop(hl,false)})}
-function start(){hide();setPlaying(true);setTimeout(()=>scoreBuf(50000),400);score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
+function start(){hide();setPlaying(true);setTimeout(()=>{scoreBuf(50000);annPreload()},400);score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
 function setPause(v){paused=v&&state==='play';$('pauseOv').hidden=!paused;$('pauseB').textContent=paused?'CONTINUE':'PAUSE'}
-function toggleMute(){muted=!muted;if(muted&&SPEECH)speechSynthesis.cancel();$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
+function toggleMute(){muted=!muted;if(muted){annStop();if(SPEECH)speechSynthesis.cancel()}$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
 
 /* ---------- input ---------- */
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
