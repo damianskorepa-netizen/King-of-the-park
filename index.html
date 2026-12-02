@@ -63,6 +63,10 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .board ol{margin:0;padding-left:3.4cqw;font-size:2.5cqw;display:grid;gap:.2cqw}
 .board li span:last-child{float:right;color:var(--burt)}
 .board li.me,.champ.me{color:#fff;background:rgba(159,224,122,.2)}
+.board.wide{width:min(70cqw,100%)}.myrank{color:#9fe07a;margin:.4cqw 0 0}
+.allp{position:relative;width:min(70cqw,100%);max-height:30cqw;overflow-y:auto;text-align:left;font-variant-numeric:tabular-nums;scrollbar-color:#e8b52e #2a2538}
+.allp ol{list-style:none;margin:0;padding:0 .8cqw 0 0;font-size:2.6cqw;display:grid;gap:.15cqw}.allp li{display:grid;grid-template-columns:9cqw 1fr auto;gap:1cqw;padding:0 .6cqw}
+.allp li b{color:var(--muted);font-weight:normal}.allp li span:last-child{color:var(--burt)}.allp li.me{color:#fff;background:rgba(159,224,122,.25)}
 .board.wide{width:min(70cqw,100%)}.board.wide ol{font-size:3cqw}
 .empty{font-size:2.6cqw;color:var(--muted);margin:0}
 .btns{grid-column:1/-1;display:flex;gap:2cqw;justify-content:center;flex-wrap:wrap}
@@ -756,7 +760,7 @@ const num=v=>v.toLocaleString('en-US');
 function fitScreen(){const s=$('screen');if(s.hidden)return;s.style.zoom='';for(let i=0;i<3;i++){const r=s.clientHeight/s.scrollHeight;if(r>=.995)break;s.style.zoom=((+s.style.zoom||1)*r*.99).toFixed(3)}}
 addEventListener('resize',()=>requestAnimationFrame(fitScreen));
 function show(html){setPlaying(false);const s=$('screen');s.style.zoom='';s.innerHTML=html;s.hidden=false;requestAnimationFrame(fitScreen);
-  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,rules:showRules,sound:showSound,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
+  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,all:showAll,rules:showRules,sound:showSound,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
   const f=s.querySelector('input')||s.querySelector('[data-go=play]');try{f&&f.focus({preventScroll:true})}catch(_){}}
 function hide(){$('screen').hidden=true}
 function setPlaying(on){document.body.classList.toggle('playing',on)}
@@ -797,7 +801,18 @@ function showTitle(fresh){state='title';PK=null;const top=currentTop();if(fresh!
   </div>`)}
 function showTop(hl,fresh){state=state==='over'?'over':'title';const top=currentTop();if(fresh!==false&&typeof hl!=='number')refreshTop(()=>{if($('screen').querySelector('.board.wide'))showTop(hl,false)});
   show(`<h2>Top 10 players</h2><p class="lvl">${boardTag().replace('· ','')}</p><div class="board wide">${boardHTML(top,typeof hl==='number'?hl:-1,10)}</div>
-  <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="menu">MENU</button></div>`)}
+  ${ONLINE?'<p class="lvl myrank" id="myrank">&nbsp;</p>':''}
+  <div class="btns"><button type="button" data-go="play">PLAY</button>${ONLINE?'<button type="button" class="sec" data-go="all">ALL PLAYERS</button>':''}<button type="button" class="sec" data-go="menu">MENU</button></div>`);
+  if(ONLINE)sbRpc('player_rank',{p_player:playerId()}).then(r=>{const m=r&&r[0],el=$('myrank');if(el&&m&&m.best)el.textContent=`You are #${num(m.pos)} of ${num(m.total)} players · best ${num(m.best)}`;requestAnimationFrame(fitScreen)}).catch(()=>{})}
+// every player (up to 1000), scrollable, with your own row highlighted
+function showAll(){state=state==='over'?'over':'title';
+  show(`<h2 class="sm">All players</h2><p class="lvl">world</p><div class="allp"><p class="empty">Loading…</p></div>
+  <div class="btns"><button type="button" class="sec" data-go="top">◀ TOP 10</button><button type="button" data-go="play">PLAY</button></div>`);
+  sbRpc('board',{p_limit:1000,p_player:playerId()}).then(rows=>{const box=$('screen').querySelector('.allp');if(!box)return;
+    if(!rows||!rows.length){box.innerHTML='<p class="empty">No scores yet.</p>';return}
+    box.innerHTML='<ol>'+rows.map(r=>`<li class="${r.mine?'me':''}"><b>#${r.pos}</b><span>${esc(r.name)}</span><span>${num(r.score)}</span></li>`).join('')+'</ol>';
+    const me=box.querySelector('li.me');if(me)box.scrollTop=me.offsetTop-box.clientHeight/2+me.offsetHeight/2;requestAnimationFrame(fitScreen)})
+  .catch(()=>{const box=$('screen').querySelector('.allp');if(box)box.innerHTML='<p class="empty">Offline – try again later.</p>'})}
 
 // rules as pictures: each card is a tiny scene drawn with the game's own sprites
 function icon(fn,w=64,h=44){const c=mk(w*2,h*2),old=ctx;ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.scale(2,2);try{fn(w,h)}catch(e){}ctx=old;return c.toDataURL()}
