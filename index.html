@@ -887,7 +887,7 @@ const ANN_LIST=["goldie-is-in-the-ring","pinky-is-in-the-ring","pinky-is-back-in
 function scoreBuf(v){if(!AC||v>10e6)return Promise.resolve(null);return SCORE_AUD[v]||(SCORE_AUD[v]=fetch('assets/voice/score-'+v+'.mp3').then(r=>r.ok?r.arrayBuffer():null)
   .then(b=>b?new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)):null).catch(()=>null))}
 function callScore(v){if(muted||!voiceVol())return;scoreBuf(v).then(buf=>{if(!buf){callScoreTTS(v);return}
-  try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=1.4*voiceVol();s.connect(g);g.connect(master);s.start()}catch(_){}});
+  try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=1.25*voiceVol();s.connect(g);g.connect(master);s.start()}catch(_){}});
   if(PK)scoreBuf(scoreCallAt((PK.sc||0)))}// get the next one ready
 function callScoreTTS(v,tries=0){if(!SPEECH||muted||!voiceVol())return;if(annBusy()&&sayPrio>=6){if(tries<6)setTimeout(()=>callScoreTTS(v,tries+1),700);return}try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v).replace(/^./,c=>c.toUpperCase())+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-US';if(scoreVoice)u.voice=scoreVoice;
   u.rate=.8;u.pitch=.3;/* deep, slow, gravelly */u.volume=voiceVol();speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
@@ -922,7 +922,7 @@ const annBusy=()=>(SPEECH&&speechSynthesis.speaking)||(AC&&AC.currentTime<annEnd
 // play a recorded line (with a hype word in front for the big calls); false if it isn't recorded/loaded yet
 function annPlay(core,hype,prio,done){const k='ann-'+annKey(core);if(!AC||!ANN_KEYS.has(annKey(core))){return false}if(!annReady(k)){annBuf(k);return false}
   const parts=[];if(hype>=0&&annReady('hype-'+hype))parts.push(ANN_AUD['hype-'+hype].buf);parts.push(ANN_AUD[k].buf);
-  try{annStop();if(SPEECH)speechSynthesis.cancel();const g=AC.createGain();g.gain.value=1.3*voiceVol();g.connect(master);let t=AC.currentTime+.02;annSrc=[];
+  try{annStop();if(SPEECH)speechSynthesis.cancel();const g=AC.createGain();g.gain.value=.75*voiceVol();g.connect(master);let t=AC.currentTime+.02;annSrc=[];
     parts.forEach((b,i)=>{const s=AC.createBufferSource();s.buffer=b;s.connect(g);s.start(t);annSrc.push(s);t+=b.duration-(i<parts.length-1?.12:0)});
     annEnd=t;const my=annSrc;setTimeout(()=>{if(annSrc===my){annSrc=null;done()}},(t-AC.currentTime)*1000);return true}catch(_){return false}}
 let sayPrio=0,sayNext=null;
