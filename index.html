@@ -859,7 +859,7 @@ function showSound(){const row=(id,label)=>`<div class="snd" data-k="${id}"><spa
     r.querySelectorAll('.sndb').forEach(b=>b.onclick=()=>{SND[id]=Math.max(1,Math.min(10,SND[id]+ +b.dataset.d));SND[id+'On']=1;sndSave();paint();test(id)});
     r.querySelectorAll('.sndbar i').forEach(b=>b.onclick=()=>{SND[id]=+b.dataset.v;SND[id+'On']=1;sndSave();paint();test(id)})})}
 // privacy notice (CrazyGames: tell new players what the game stores)
-const CONTACT='';/* contact e-mail for deletion requests */
+const CONTACT='damianskorepa@gmail.com';/* contact e-mail for deletion requests */
 function showPrivacy(){const back=state==='over'&&lastResult?'next':'menu';
   show(`<h2 class="sm">Privacy</h2><div class="howto priv"><div>
   <p><b>Queen of the Park</b> is made by <b>Bichon Games</b> (Prague, Czech Republic).</p>
