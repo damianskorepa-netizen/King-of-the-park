@@ -1033,6 +1033,11 @@ function render(){ctx.setTransform(SC,0,0,SC,0,0);ctx.imageSmoothingEnabled=fals
 function frame(t){requestAnimationFrame(frame);if(!last)last=t;acc+=Math.min(100,t-last);last=t;
   while(acc>=STEP){acc-=STEP;if(state==='play'&&!paused){tick++;updatePark()}else if(!paused)tick++}
   render()}
+// ---------- photo mode: ?shots in the URL saves a big PNG every 3 s of play (and K any time) – for store screenshots ----------
+const SHOTS=/[?&]shots/.test(location.search);let shotN=0,shotT=0;
+function shoot(){try{const sc=Math.max(1,Math.round(1920/cv.width)),c=document.createElement('canvas');c.width=cv.width*sc;c.height=cv.height*sc;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(cv,0,0,c.width,c.height);
+  const a=document.createElement('a');a.download='queen-of-the-park-'+String(++shotN).padStart(2,'0')+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();tone(1200,0,.05,'square',.03)}catch(_){}}
+if(SHOTS){addEventListener('keydown',e=>{if(e.key==='k'||e.key==='K')shoot()});setInterval(()=>{if(state==='play'&&!paused&&shotN<40)shoot()},3000)}
 // ---------- install as an app (PWA) ----------
 // the installed app always loads the newest version when online; scores stay in the phone's storage
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
