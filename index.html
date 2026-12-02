@@ -304,7 +304,9 @@ function newDog6(x,y,col,spd,leash){return{x,y,vx:0,vy:0,col,spd,ang:0,tx:x,ty:y
 // one round lasts 90 s; the score is what counts
 // the whole game runs 10 % slower (54 steps a second instead of 60); the clock still shows real seconds
 // the camera sees 20 % further: the world is drawn at 1/1.2 scale
-const ZOOM=1/1.2,VW=Math.round(W/ZOOM),VH=Math.round(H/ZOOM);
+// ?cover: clean, closer camera for store art (no HUD, no texts) – use with &shots to save frames
+const COVER=/[?&]cover/.test(location.search);
+const ZOOM=(COVER?1.5:1)/1.2,VW=Math.round(W/ZOOM),VH=Math.round(H/ZOOM);
 const FPS=54,ROUND=40*FPS,BONUS=FPS*1.5,EXTRA_MAX=80*FPS; // a round starts with 40 s; a lap adds up to 1.5 s
 // the bonus shrinks as extra time piles up, so a round can never pass 40 + 80 s = 2 minutes; a great player gets close to it
 function lapBonus(k){return Math.max(0,Math.round(BONUS*(1-Math.max(0,k.limit-ROUND)/EXTRA_MAX)))}
@@ -652,7 +654,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   else{if(k.beast>0){const r=13+Math.sin(tick*.5)*2;ctx.fillStyle='rgba(255,70,50,'+(.18+.1*Math.sin(tick*.5))+')';ctx.beginPath();ctx.arc(k.me.x,k.me.y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(255,90,70,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(k.me.x,k.me.y,r+3,0,7);ctx.stroke()}drawDog6(k.me,'#ffffff',true,.55)}
   TREES6.forEach(([x,y,rr],i)=>{if(k.felled.has(i)){drawFelled(k,i);return}const cv2=CANOPY[i];ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+4,y+5,rr*.9,rr*.75,0,0,7);ctx.fill();
     ctx.globalAlpha=Math.hypot(k.me.x-x,k.me.y-y)<rr+6?.55:1;ctx.drawImage(cv2,x-rr-5,y-rr-5);ctx.globalAlpha=1});
-  ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(!p.said&&(p.big===2||/^(NEW DOG|WATCH OUT|YUCK|BUMP|LEASH)/.test(p.t))){p.said=1;say(p.t)}if(p.big===2){const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
+  ctx.textAlign='center';ctx.textBaseline='middle';for(const p of (COVER?[]:k.pop)){if(!p.said&&(p.big===2||/^(NEW DOG|WATCH OUT|YUCK|BUMP|LEASH)/.test(p.t))){p.said=1;say(p.t)}if(p.big===2){const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
     ctx.font=(p.big?'14px ':'bold 8px ')+FONT;ctx.fillStyle='#14111f';ctx.fillText(p.t,p.x+1,p.y+1);ctx.fillStyle=p.col;ctx.fillText(p.t,p.x,p.y)}
   ctx.restore();
   // disco spin: the whole park turns into a dance floor – coloured spotlights sweep over it and mirror-ball sparkles twinkle
@@ -662,6 +664,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
       const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'rgba('+cols[i]+','+(sup?.55:.45)+')');g.addColorStop(1,'rgba('+cols[i]+',0)');ctx.fillStyle=g;ctx.fillRect(cx-r,cy-r,r*2,r*2)}
     for(let i=0;i<26;i++){const ph=(t*.08+i*.37)%1;if(ph>.5)continue;ctx.fillStyle='rgba(255,255,255,'+(1-ph*2)+')';const sx=(i*73+((t>>4)*29))%W,sy=(i*41+((t>>4)*17))%H;ctx.fillRect(sx,sy,2,2);ctx.fillRect(sx-1,sy+0.5,4,1)}
     ctx.restore();ctx.fillStyle='rgba(30,0,60,'+(.18+.08*Math.sin(t*.4))+')';ctx.fillRect(0,0,W,H)}
+  if(COVER)return;
   // mouse play: a little bone under the cursor for Ketty to chase (the system arrow is hidden over the game)
   if(mouse.on&&!k.tired&&state==='play'){const x=Math.round(mouse.lx),y=Math.round(mouse.ly+Math.sin(tick*.15)*1.5),near=Math.hypot((mouse.lx/ZOOM+k.cx)-k.me.x,(mouse.ly/ZOOM+k.cy)-k.me.y)<14;
     ctx.globalAlpha=near?.45:1;ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-2,y+4,5,1);
