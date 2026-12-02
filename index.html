@@ -863,6 +863,10 @@ function bdIcons(){if(BD_ICONS)return BD_ICONS;if(!RULES)RULES=rulesCards();
     mult=icon((w,h)=>{ctx.font='bold 30px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14111f';ctx.fillText('×5',w/2+2,h/2+2);ctx.fillStyle='#ffb84a';ctx.fillText('×5',w/2,h/2)});
   BD_ICONS={laps:RULES[0][0],leash:RULES[3][0],pinky:PINKY_SRC,goldie:GOLDIE_SRC,drift,spin,trick:RULES[8][0],mult};return BD_ICONS}
 function firstPlace(){const top=currentTop();return score>0&&!top.some(t=>t.score>=score)}
+// where this round lands in the top 10 (0 = first) or -1 when it doesn't make it
+function rankNow(){if(score<=0)return-1;const r=currentTop().filter(t=>t.score>=score).length;return r<10?r:-1}
+const ORD=['1ST','2ND','3RD','4TH','5TH','6TH','7TH','8TH','9TH','10TH'],ORDW=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+function placeLine(r){return r<0?'Well run!':r===0?"You are the first! Queen of the park!":r===1?'Second best! So close!':r===2?'Third place!':"You're "+ORDW[r]+', mister!'}
 function qualTop(){const top=currentTop();return score>0&&top.filter(t=>t.score>=score).length<10}
 // ---------- the announcer: a game-show voice calls out power-ups and big moves (browser speech, English) ----------
 const SPEECH='speechSynthesis' in window;let annVoice=null,sayT=0,scoreVoice=null;
@@ -891,7 +895,7 @@ const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine
 const SAYFIX={"TIMBER":"=Oh no! It isn't a dog... it's a beaver!","PINKY IS HERE":"Pinky ... is in the ring","GOLDIE IS HERE":"Goldie ... is in the ring","PINKY IS BACK":"Pinky is back in the ring","GOLDIE IS BACK":"Goldie is back in the ring",
   "LAPPED BY PINKY":"Pinky lapped you","LAPPED BY GOLDIE":"Goldie lapped you","YUCK! SLIPPY":"Yuck! Slippery","BUMP! −1 LAP":"Bump! Minus one lap","WATCH OUT, LEASH":"Watch out! Dog on a leash",
   "OUT OF BREATH":"Ketty is out of breath","SAUSAGE RAIN":"It's raining sausages","SCARED":"Scared him","GRR":"","RUFF":"","WOOF":"","ROOOAR":""};
-function annText(t,big){let x=String(t).toUpperCase().replace(/[!?.]+$/,'').trim();for(const k in SAYFIX)if(x.startsWith(k)){x=SAYFIX[k];break}
+function annText(t,big){if(String(t).startsWith('='))return String(t).slice(1);let x=String(t).toUpperCase().replace(/[!?.]+$/,'').trim();for(const k in SAYFIX)if(x.startsWith(k)){x=SAYFIX[k];break}
   if(x.startsWith('='))return x.slice(1);// a fixed line, said exactly as written
   x=x.replace(/×\s*(\d+)/g,(m,n)=>' times '+(NUMW[+n]||n)).replace(/[−-]\s*(\d+)/g,(m,n)=>' minus '+(NUMW[+n]||n)).replace(/[!?]/g,'.').toLowerCase().replace(/\s+/g,' ').trim();
   if(!x)return'';x=x.charAt(0).toUpperCase()+x.slice(1);
@@ -911,7 +915,7 @@ function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[
     cnt=id=>['laps','leash','pinky','goldie'].includes(id)?`<em>×${bd[id].n}</em>`:'';
   show(`<h2 class="sm">Round summary</h2><div class="bd">${rows.map(([id,t,c])=>`<div class="bdr" data-id="${id}"><img src="${ic[id]}" alt=""${id==='pinky'||id==='goldie'?' class="px"':''}><span class="bdt">${t} ${cnt(id)}</span>
     <span class="bdb"><i style="background:${c};width:0"></i></span><span class="bdv" style="color:${c}">0</span></div>`).join('')}</div>
-        <p class="bdtot">TOTAL <span>0</span></p>${firstPlace()?'<p class="queenline">NEW QUEEN OF THE PARK!</p>':''}<div class="btns">${qualTop()?`<button type="button" data-go="next">${firstPlace()?'QUEEN OF THE PARK! ENTER NAME':'TOP 10! ENTER NAME'}</button>`:'<button type="button" data-go="play">PLAY AGAIN</button><button type="button" class="sec" data-go="next">CONTINUE</button>'}</div>`);
+        <p class="bdtot">TOTAL <span>0</span></p>${firstPlace()?'<p class="queenline">NEW QUEEN OF THE PARK!</p>':''}<div class="btns">${qualTop()?`<button type="button" data-go="next">${firstPlace()?'QUEEN OF THE PARK! ENTER NAME':ORD[rankNow()]+' PLACE! ENTER NAME'}</button>`:'<button type="button" data-go="play">PLAY AGAIN</button><button type="button" class="sec" data-go="next">CONTINUE</button>'}</div>`);
   const els=[...$('screen').querySelectorAll('.bdr')],tot=$('screen').querySelector('.bdtot span'),ROW=Math.round(FPS*.55);let f=0,done=false;
   els.forEach(e=>e.style.opacity=.25);
   function step(){if(done||!$('screen').querySelector('.bd'))return;f++;const i=Math.floor(f/ROW),p=Math.min(1,(f%ROW)/(ROW*.8));let sum=0;
@@ -919,7 +923,7 @@ function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[
       // base part first, then the multiplier part grows on in a lighter shade
       a.style.width=(v.p/max*100*q)+'%';const shown=v.p*q;e.querySelector('.bdv').textContent=num(Math.round(shown/10)*10);sum+=shown});
     tot.textContent=num(i>=els.length?score:Math.round(sum/10)*10);if(i<els.length&&f%ROW===1)tone(523+i*90,0,.09,'square',.05);
-    if(i>=els.length){done=true;say(firstPlace()?'New queen of the park!':qualTop()?'Top ten!':'Well run!',4);tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
+    if(i>=els.length){done=true;say('='+placeLine(rankNow()),4);tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
   requestAnimationFrame(step);
   $('screen').querySelector('.bd').onclick=()=>{f=els.length*ROW-1}}
 function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o=>!o.pass).length,top=currentTop();
