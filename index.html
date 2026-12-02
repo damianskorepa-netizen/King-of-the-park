@@ -92,6 +92,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .bdkey{margin:.3cqw 0 0;font-size:1.6cqw;color:#a49fc0}.bdkey i{display:inline-block;width:2.4cqw;height:1.2cqw;background:#9fe07a;vertical-align:middle;margin:0 .4cqw 0 1.2cqw}.bdkey i.m{background:color-mix(in srgb,#9fe07a 45%,#fff)}
 .bdtot{margin:0;font-size:2.8cqw;color:#a49fc0;letter-spacing:.1em}.bdtot span{font-size:4.6cqw;color:#ffd23a;margin-left:2cqw;display:inline-block;transition:transform .25s}
 .bdtot.pop span{transform:scale(1.15)}
+.queenline{margin:.2cqw 0 0;font-size:3.6cqw;color:#ffd23a;text-shadow:.25cqw .25cqw 0 #6b2a1c;animation:fsPulse 1.2s ease-in-out infinite}
 .namerow{display:flex;gap:1.5cqw;align-items:center}
 .namerow input{font-family:var(--pix);font-size:3.4cqw;width:30cqw;padding:.4cqw 1cqw;border:0;background:#fff6d8;color:#1a1626;text-align:center;text-transform:uppercase}
 #pauseOv{cursor:pointer;background:rgba(18,14,30,.6)}
@@ -619,7 +620,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   else drawDog6(k.me,'#ffffff',true,.55);
   TREES6.forEach(([x,y,rr],i)=>{if(k.felled.has(i)){drawFelled(k,i);return}const cv2=CANOPY[i];ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+4,y+5,rr*.9,rr*.75,0,0,7);ctx.fill();
     ctx.globalAlpha=Math.hypot(k.me.x-x,k.me.y-y)<rr+6?.55:1;ctx.drawImage(cv2,x-rr-5,y-rr-5);ctx.globalAlpha=1});
-  ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(p.big===2){const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
+  ctx.textAlign='center';ctx.textBaseline='middle';for(const p of k.pop){if(p.big===2){if(!p.said){p.said=1;say(p.t,1)}const age=70-p.life,sc=1+Math.max(0,1-age/8)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(sc,sc);ctx.font='18px '+FONT;ctx.globalAlpha=p.life<15?p.life/15:1;ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(p.t,dx,dy);ctx.fillStyle=p.col;ctx.fillText(p.t,0,0);ctx.restore();continue}
     ctx.font=(p.big?'14px ':'bold 8px ')+FONT;ctx.fillStyle='#14111f';ctx.fillText(p.t,p.x+1,p.y+1);ctx.fillStyle=p.col;ctx.fillText(p.t,p.x,p.y)}
   ctx.restore();
   // mouse play: a little bone under the cursor for Ketty to chase (the system arrow is hidden over the game)
@@ -695,7 +696,7 @@ function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)
   // milestone: flash, confetti and a big number
   if(k.flash>0){ctx.fillStyle='rgba(255,255,255,'+(k.flash/40)+')';ctx.fillRect(0,0,W,H);if(!paused)k.flash--}
   for(let i=k.fx.length-1;i>=0;i--){const p=k.fx[i];if(!paused){p.x+=p.vx;p.y+=p.vy;p.vy+=.09;p.vx*=.99;if(--p.l<=0){k.fx.splice(i,1);continue}}ctx.globalAlpha=.6*Math.min(1,p.l/30);ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.w,p.w);ctx.globalAlpha=1}
-  if(k.banner){const b=k.banner,age=(b.l0||(b.l0=b.life))-b.life,inn=Math.min(1,age/10),sc=1+(1-inn)*.6;ctx.save();ctx.globalAlpha=.9*(b.life<25?b.life/25:1);ctx.translate(W/2,k.bt>0?66:50);ctx.scale(sc,sc);
+  if(k.banner){const b=k.banner,age=(b.l0||(b.l0=b.life,say(b.t,2),b.l0))-b.life,inn=Math.min(1,age/10),sc=1+(1-inn)*.6;ctx.save();ctx.globalAlpha=.9*(b.life<25?b.life/25:1);ctx.translate(W/2,k.bt>0?66:50);ctx.scale(sc,sc);
     ctx.font='15px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14111f';for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,2]])ctx.fillText(b.t,dx,dy);
     ctx.fillStyle=b.col||'hsl('+((tick*6)%360)+',95%,65%)';ctx.fillText(b.t,0,0);ctx.restore();if(!paused&&--b.life<=0)k.banner=null}}
 
@@ -811,13 +812,23 @@ function bdIcons(){if(BD_ICONS)return BD_ICONS;if(!RULES)RULES=rulesCards();
     drift=icon((w,h)=>{ctx.fillStyle='#9fd0ff';for(let i=0;i<4;i++){ctx.globalAlpha=.3+i*.2;ctx.fillRect(8+i*9,30-i*5,16,3)}ctx.globalAlpha=1;ctx.fillStyle='#fff6d8';ctx.fillRect(42,10,12,8)}),
     mult=icon((w,h)=>{ctx.font='bold 30px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14111f';ctx.fillText('×5',w/2+2,h/2+2);ctx.fillStyle='#ffb84a';ctx.fillText('×5',w/2,h/2)});
   BD_ICONS={laps:RULES[0][0],leash:RULES[3][0],pinky:PINKY_SRC,goldie:GOLDIE_SRC,drift,spin,trick:RULES[8][0],mult};return BD_ICONS}
+function firstPlace(){const top=currentTop();return score>0&&!top.some(t=>t.score>=score)}
 function qualTop(){const top=currentTop();return score>0&&top.filter(t=>t.score>=score).length<10}
+// ---------- the announcer: a game-show voice calls out power-ups and big moves (browser speech, English) ----------
+const SPEECH='speechSynthesis' in window;let annVoice=null,sayT=0;
+function pickVoice(){if(!SPEECH)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+  annVoice=vs.find(v=>/male|daniel|david|fred|alex|guy|george|mark|james/i.test(v.name)&&!/female/i.test(v.name))||vs.find(v=>/en-(US|GB)/i.test(v.lang))||vs[0]||null}
+if(SPEECH){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+// prio 2 (banners, the big end-of-round lines) may cut in; prio 1 waits its turn and is skipped if the voice is busy
+function say(t,prio=1){if(!SPEECH||muted)return;const now=performance.now();if(prio<2&&(speechSynthesis.speaking||now-sayT<700))return;
+  const txt=String(t).replace(/×\s*(\d+)/g,' times $1').replace(/[!?.]+/g,'!').replace(/[−-]/g,' minus ').toLowerCase();
+  try{if(prio>=2)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annVoice)u.voice=annVoice;u.rate=1.12;u.pitch=.75;u.volume=1;speechSynthesis.speak(u);sayT=now}catch(_){}}
 function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[id]=k.bd[id]||{b:0,p:0,n:0});
   const ic=bdIcons(),rows=BD_ROWS.filter(([id])=>bd[id].p>0||id==='laps'),max=Math.max(1,...rows.map(([id])=>bd[id].p)),
     cnt=id=>['laps','leash','pinky','goldie'].includes(id)?`<em>×${bd[id].n}</em>`:'';
   show(`<h2 class="sm">Round summary</h2><div class="bd">${rows.map(([id,t,c])=>`<div class="bdr" data-id="${id}"><img src="${ic[id]}" alt=""${id==='pinky'||id==='goldie'?' class="px"':''}><span class="bdt">${t} ${cnt(id)}</span>
     <span class="bdb"><i style="background:${c};width:0"></i></span><span class="bdv" style="color:${c}">0</span></div>`).join('')}</div>
-        <p class="bdtot">TOTAL <span>0</span></p><div class="btns">${qualTop()?'<button type="button" data-go="next">TOP 10! ENTER NAME</button>':'<button type="button" data-go="play">PLAY AGAIN</button><button type="button" class="sec" data-go="next">CONTINUE</button>'}</div>`);
+        <p class="bdtot">TOTAL <span>0</span></p>${firstPlace()?'<p class="queenline">NEW QUEEN OF THE PARK!</p>':''}<div class="btns">${qualTop()?`<button type="button" data-go="next">${firstPlace()?'QUEEN OF THE PARK! ENTER NAME':'TOP 10! ENTER NAME'}</button>`:'<button type="button" data-go="play">PLAY AGAIN</button><button type="button" class="sec" data-go="next">CONTINUE</button>'}</div>`);
   const els=[...$('screen').querySelectorAll('.bdr')],tot=$('screen').querySelector('.bdtot span'),ROW=Math.round(FPS*.55);let f=0,done=false;
   els.forEach(e=>e.style.opacity=.25);
   function step(){if(done||!$('screen').querySelector('.bd'))return;f++;const i=Math.floor(f/ROW),p=Math.min(1,(f%ROW)/(ROW*.8));let sum=0;
@@ -825,7 +836,7 @@ function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[
       // base part first, then the multiplier part grows on in a lighter shade
       a.style.width=(v.p/max*100*q)+'%';const shown=v.p*q;e.querySelector('.bdv').textContent=num(Math.round(shown/10)*10);sum+=shown});
     tot.textContent=num(i>=els.length?score:Math.round(sum/10)*10);if(i<els.length&&f%ROW===1)tone(523+i*90,0,.09,'square',.05);
-    if(i>=els.length){done=true;tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
+    if(i>=els.length){done=true;say(firstPlace()?'New queen of the park!':qualTop()?'Top ten!':'Well run!',2);tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
   requestAnimationFrame(step);
   $('screen').querySelector('.bd').onclick=()=>{f=els.length*ROW-1}}
 function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o=>!o.pass).length,top=currentTop();
@@ -846,7 +857,7 @@ function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;
     .catch(()=>{topState='offline'}).then(()=>fetchTop()).then(t=>{const hl=t.findIndex(x=>x.name===name&&x.score>=res.score);showTop(hl,false)})}
 function start(){hide();setPlaying(true);score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
 function setPause(v){paused=v&&state==='play';$('pauseOv').hidden=!paused;$('pauseB').textContent=paused?'CONTINUE':'PAUSE'}
-function toggleMute(){muted=!muted;$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
+function toggleMute(){muted=!muted;if(muted&&SPEECH)speechSynthesis.cancel();$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
 
 /* ---------- input ---------- */
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
