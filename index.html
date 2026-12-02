@@ -315,13 +315,14 @@ function spawnDog(){const k=PK,n=k.joined++;
   if(n===11){// the 12th dog: a hairless disco dog in a shiny gold hoodie; acts like Pinky, his power-up is the disco spin
     const[sx0,sy0]=offSpot(k),d=newDog6(sx0,sy0,'#d8a8a0',1);d.rival=1;d.kind='disco';d.name='GOLDIE';d.rcol='255,210,58';d.gold=1;d.jacket='#e8b52e';d.racc=0;d.rlast=null;d.rest=60;d.dir=Math.random()<.5?1:-1;d.poopCD=1e9;d.squat=0;d.ang=Math.PI/2;k.free.push(d);
     k.pop.push({...edgePop(k,d.x,d.y),t:'GOLDIE IS HERE!',life:120,col:'#ffd23a',big:2,rot:0});[523,659,784,659,523].forEach((f,i)=>tone(f,0,.09,'square',.05,i*.08))}
-  else if(n%4===3&&k.owners.filter(o=>!o.pass).length<6){const wp=offPath(k),[ox,oy]=k.pathPts[wp];
+  // on a leash: every 4th dog up to the 12th, after that every 10th one (no limit on numbers)
+  else if(n<12?n%4===3:n%10===9){const wp=offPath(k),[ox,oy]=k.pathPts[wp];
     k.owners.push({x:ox,y:oy,wp,dir:Math.random()<.5?1:-1,col:['#3d6fb8','#c8362e','#3a8a5a','#d0a020'][k.owners.length%4],dog:newDog6(ox+8,oy+6,DOG_COLS[n%DOG_COLS.length],1,true)});
     k.pop.push({...edgePop(k,ox,oy),t:'WATCH OUT, LEASH!',life:80,col:'#ff8f8f'});tone(260,150,.1,'square',.08)}
   else if(n===5){// the 6th dog: Pinky, small and fast like Ketty, in a pink jacket — she tries to lap US
     const[sx0,sy0]=offSpot(k),d=newDog6(sx0,sy0,'#ffffff',1);d.rival=1;d.kind='pinky';d.name='PINKY';d.rcol='255,95,168';d.jacket='#ff5fa8';d.racc=0;d.rlast=null;d.rest=60;d.dir=Math.random()<.5?1:-1;d.poopCD=1e9;d.squat=0;d.ang=Math.PI/2;k.free.push(d);
     k.pop.push({...edgePop(k,d.x,d.y),t:'PINKY IS HERE!',life:110,col:'#ff8fc8',big:2,rot:0});tone(1320,1760,.1,'square',.05);tone(1760,1320,.12,'square',.05,.1)}
-  else{if(k.free.length>=14)return;
+  else{
     // walks in through the hedge at the top, away from Ketty
     const[x,y]=offSpot(k),d=newDog6(x,y,DOG_COLS[n%DOG_COLS.length],dogSpeed(n));
     // it runs into view: its first target is a spot on screen
@@ -560,8 +561,8 @@ function updatePark(){const k=PK,me=k.me,MAX=2.5;
           else if(!k.tReady&&k.tor<=0){k.tReady=1;k.pop.push({x:me.x,y:me.y-56,t:'TORNADO READY!',life:90,col:'#ff5fa8',big:2,rot:0});tone(1568,2093,.2,'square',.05,.15)}}}if(d.leash)k.pop.push({x:me.x,y:me.y-40,t:'LEASH LAP ×2!',life:70,col:'#ff9a6a',big:2,rot:(Math.random()-.5)*.3});addScore(pts,me.x,me.y-16);k.circles++;k.streak++;k.mult=Math.min(5,k.mult+1);
         if(g>1){k.pop.push({x:me.x-18,y:me.y-30,t:'GROUP ×'+g+'!',life:70,col:'#ffb84a'});shake=Math.max(shake,3+g)}
         tone(660+k.mult*110+(g-1)*80,0,.12,'square',.06);tone(990+k.mult*110+(g-1)*80,0,.16,'square',.05,.08);k.outT=0;
-        // every dog circled brings another dog to the park
-        spawnDog();
+        // every lap brings another dog – no limit; once there are 20 dogs it takes 2 laps per new dog, from 30 dogs 3 laps, and so on
+        {const nd=k.joined,need=nd<20?1:Math.floor(nd/10);k.dogLaps=(k.dogLaps||0)+1;if(k.dogLaps>=need){k.dogLaps=0;spawnDog()}}
         // bonus time
         {const b=lapBonus(k);k.limit+=b;k.tbon=b;}k.tpop=40;
         // the circle bar: 5 = bullet time, 10 = buřty from the sky (then the bar starts again)
