@@ -187,7 +187,7 @@ function pixStar(x,y,on,col){const c=on?(col||'#ffc23a'):'#4a4560',d=on?'#8a5a10
 
 /* ---------- audio (8-bit) ---------- */
 let AC=null,master=null,muted=false;
-function audioOn(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);setTimeout(bakeNaf,0)}if(AC.state==='suspended')AC.resume()}catch(e){}}
+function audioOn(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;cgApplyMute();master.connect(AC.destination);setTimeout(bakeNaf,0)}if(AC.state==='suspended')AC.resume()}catch(e){}}
 // "ňaf": three dog voices, each rendered once into a buffer in the background, then just played back
 const NAF_VOICES=[
   [{f0:720,fp:1150,f1:760,dur:.16,F:[950,1900],nas:.03,tail:.12}],
@@ -768,7 +768,7 @@ function show(html){setPlaying(false);const s=$('screen');s.style.zoom='';s.inne
   s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,top:showTop,all:showAll,privacy:showPrivacy,rules:showRules,sound:showSound,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
   const f=s.querySelector('input')||s.querySelector('[data-go=play]');try{f&&f.focus({preventScroll:true})}catch(_){}}
 function hide(){$('screen').hidden=true}
-function setPlaying(on){document.body.classList.toggle('playing',on)}
+function setPlaying(on){document.body.classList.toggle('playing',on);cgGameplay(on&&!paused)}
 
 // pictures: Ketty the queen (from the big game's final still), Pinky and Goldie as big side-view pixel dogs
 // Ketty as an 8-bit sprite (the same one as in the intro): menu picture, logo and favicon
@@ -963,7 +963,7 @@ function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[
       // base part first, then the multiplier part grows on in a lighter shade
       a.style.width=(v.p/max*100*q)+'%';const shown=v.p*q;e.querySelector('.bdv').textContent=num(Math.round(shown/10)*10);sum+=shown});
     tot.textContent=num(i>=els.length?score:Math.round(sum/10)*10);if(i<els.length&&f%ROW===1)tone(523+i*90,0,.09,'square',.05);
-    if(i>=els.length){done=true;say('='+placeLine(rankNow()),4);tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
+    if(i>=els.length){done=true;say('='+placeLine(rankNow()),4);if(rankNow()===0)try{CG&&CG.game.happytime()}catch(_){}tone(784,0,.15,'square',.06);tone(1047,0,.25,'square',.06,.12);tot.parentNode.classList.add('pop');return}requestAnimationFrame(step)}
   requestAnimationFrame(step);
   $('screen').querySelector('.bd').onclick=()=>{f=els.length*ROW-1}}
 function showOver(){state='over';const k=PK,dogs=k.free.length+k.owners.filter(o=>!o.pass).length,top=currentTop();
@@ -994,7 +994,7 @@ function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;
 function playerId(){let id='';try{id=localStorage.getItem('kotp-player')||''}catch(_){}
   if(!/^[0-9a-f-]{36}$/.test(id)){id=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));try{localStorage.setItem('kotp-player',id)}catch(_){}}return id}
 function start(){hide();setPlaying(true);setTimeout(()=>{scoreBuf(50000);annPreload()},400);score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
-function setPause(v){paused=v&&state==='play';$('pauseOv').hidden=!paused;$('pauseB').textContent=paused?'CONTINUE':'PAUSE'}
+function setPause(v){paused=v&&state==='play';cgGameplay(state==='play'&&!paused);$('pauseOv').hidden=!paused;$('pauseB').textContent=paused?'CONTINUE':'PAUSE'}
 function toggleMute(){muted=!muted;if(muted)annStop();$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
 
 /* ---------- input ---------- */
@@ -1057,6 +1057,15 @@ if(SHOTS){addEventListener('keydown',e=>{if(e.key==='k'||e.key==='K')shoot()});s
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let installEv=null;
+// ---------- CrazyGames SDK: loaded only when the game runs on CrazyGames (no ads – just mute, loading and gameplay events) ----------
+var CG=null,cgMuted=false,cgPlay=false;
+function cgApplyMute(){if(master)master.gain.value=cgMuted?0:.5}
+function cgGameplay(on){if(!CG||on===cgPlay)return;cgPlay=on;try{on?CG.game.gameplayStart():CG.game.gameplayStop()}catch(_){}}
+if(/crazygames/i.test(location.hostname+' '+document.referrer)){const sc=document.createElement('script');sc.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
+  sc.onload=async()=>{try{await window.CrazyGames.SDK.init();CG=window.CrazyGames.SDK;CG.game.loadingStart();
+    const st=x=>{cgMuted=!!(x&&x.muteAudio);cgApplyMute();if(cgMuted)annStop()};st(CG.game.settings);CG.game.addSettingsChangeListener(st);
+    setTimeout(()=>{try{CG.game.loadingStop()}catch(_){}cgGameplay(state==='play'&&!paused)},300)}catch(e){CG=null}};
+  document.head.appendChild(sc)}
 // on a game portal (CrazyGames etc.) the game runs inside their iframe: no install button, no offline worker
 const EMBED=(()=>{try{return window.top!==window.self||/crazygames/i.test(location.hostname+document.referrer)}catch(_){return true}})();
 if(!EMBED&&'serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
