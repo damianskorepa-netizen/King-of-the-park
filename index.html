@@ -881,7 +881,15 @@ if(SPEECH){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
 const SCORE_CALLS=[50000,100000,200000,500000,750000,1000000];
 function scoreCallAt(i){return i<SCORE_CALLS.length?SCORE_CALLS[i]:1000000+(i-SCORE_CALLS.length+1)*250000}
 function numWords(v){return v>=1000000?(v%1000000?(v/1000000).toString().replace('.',' point ')+' million':(v/1000000===1?'one million':v/1000000+' million')):(v/1000)+' thousand'}
-function callScore(v,tries=0){if(!SPEECH||muted||!voiceVol())return;if(speechSynthesis.speaking&&sayPrio>=6){if(tries<6)setTimeout(()=>callScore(v,tries+1),700);return}try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v).replace(/^./,c=>c.toUpperCase())+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-US';if(scoreVoice)u.voice=scoreVoice;
+// the score voice: pre-made robot recordings (eSpeak, pitched down, ring-modulated) played through Web Audio,
+// so they can talk right over the announcer. Falls back to browser speech where the files can't be loaded.
+const SCORE_AUD={};
+function scoreBuf(v){if(!AC||v>10e6)return Promise.resolve(null);return SCORE_AUD[v]||(SCORE_AUD[v]=fetch('assets/voice/score-'+v+'.mp3').then(r=>r.ok?r.arrayBuffer():null)
+  .then(b=>b?new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)):null).catch(()=>null))}
+function callScore(v){if(muted||!voiceVol())return;scoreBuf(v).then(buf=>{if(!buf){callScoreTTS(v);return}
+  try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=1.4*voiceVol();s.connect(g);g.connect(master);s.start()}catch(_){}});
+  if(PK)scoreBuf(scoreCallAt((PK.sc||0)))}// get the next one ready
+function callScoreTTS(v,tries=0){if(!SPEECH||muted||!voiceVol())return;if(speechSynthesis.speaking&&sayPrio>=6){if(tries<6)setTimeout(()=>callScoreTTS(v,tries+1),700);return}try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v).replace(/^./,c=>c.toUpperCase())+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-US';if(scoreVoice)u.voice=scoreVoice;
   u.rate=.8;u.pitch=.3;/* deep, slow, gravelly */u.volume=voiceVol();speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
 // the announcer's priorities: 4 = round end / super moves, 3 = power-ups and rivals, 2 = big tricks, 1 = small stuff.
 // A more important line cuts in; an equal or smaller one waits (only the best one waiting is kept) or is dropped if trivial.
@@ -944,7 +952,7 @@ function saveName(){const inp=$('nm');if(!inp||!lastResult||inp.disabled)return;
   inp.disabled=true;const btn=$('screen').querySelector('[data-go=save]');if(btn)btn.textContent='SAVING…';
   sbRpc('submit_score',{p_name:name,p_score:res.score,p_laps:res.laps,p_seconds:res.seconds})
     .catch(()=>{topState='offline'}).then(()=>fetchTop()).then(t=>{const hl=t.findIndex(x=>x.name===name&&x.score>=res.score);showTop(hl,false)})}
-function start(){hide();setPlaying(true);score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
+function start(){hide();setPlaying(true);setTimeout(()=>scoreBuf(50000),400);score=0;shake=0;initPark();state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0}
 function setPause(v){paused=v&&state==='play';$('pauseOv').hidden=!paused;$('pauseB').textContent=paused?'CONTINUE':'PAUSE'}
 function toggleMute(){muted=!muted;if(muted&&SPEECH)speechSynthesis.cancel();$('mute').textContent='SOUND: '+(muted?'OFF':'ON')}
 
