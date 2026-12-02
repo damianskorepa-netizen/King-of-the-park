@@ -133,6 +133,8 @@ body:not(.playing) #pauseB,body:not(.playing) #restartB{display:none}
 .snd button.sndm{width:9cqw;background:#6cc04f;color:#14111f}.snd.off button.sndm{background:#8a3a3a;color:#fff6d8}
 .sndbar{display:flex;gap:.5cqw;align-items:flex-end}.sndbar i{display:block;width:3.4cqw;background:#2a2538;cursor:pointer}
 .sndbar i.lit{background:#ffd23a}
+.sndvc{display:flex;align-items:center;gap:1.4cqw}.vname{width:30cqw;font-size:2.4cqw;color:#fff6d8;text-align:center;white-space:nowrap;overflow:hidden}
+.sndvc button{font-family:inherit;font-size:2.8cqw;line-height:1;padding:.8cqw 1.6cqw;border:0;cursor:pointer;background:#4a4466;color:#fff6d8}.sndvc .sndt{background:#e8a33d;color:#14111f}
 .sndv{width:4cqw;font-size:3cqw;color:#fff6d8;text-align:right}
 .btns button.inst{background:#6cc04f;color:#14111f;box-shadow:0 .5cqw 0 #3a7a2a}
 body:not(.playing) #bar #fs{background:var(--burt);color:#1a1626;font-size:22px;padding:5px 18px;opacity:1;box-shadow:0 3px 0 #8a4f16;animation:fsPulse 1.6s ease-in-out infinite}
@@ -816,11 +818,16 @@ let RULES=null;
 function showSound(){const row=(id,label)=>`<div class="snd" data-k="${id}"><span class="sndl">${label}</span>
     <button type="button" class="sndm">${SND[id+'On']?'ON':'OFF'}</button><button type="button" class="sndb" data-d="-1">−</button>
     <span class="sndbar">${Array.from({length:10},(_,i)=>`<i data-v="${i+1}" style="height:${(1.4+i*.4).toFixed(1)}cqw"></i>`).join('')}</span><button type="button" class="sndb" data-d="1">+</button><span class="sndv"></span></div>`;
-  show(`<h2 class="sm">Sound options</h2><div class="sndbox">${row('voice','VOICE')}${row('music','MUSIC')}</div>
+  const vrow=(id,label)=>`<div class="sndvc" data-k="${id}"><span class="sndl">${label}</span><button type="button" class="sndb" data-d="-1">◀</button><span class="vname"></span><button type="button" class="sndb" data-d="1">▶</button><button type="button" class="sndt">TEST</button></div>`;
+  show(`<h2 class="sm">Sound options</h2><div class="sndbox">${row('voice','VOICE')}${row('music','MUSIC')}${SPEECH&&usVoices().length?vrow('ann','HOST')+vrow('score','SCORE'):''}</div>
     <div class="btns"><button type="button" class="sec" data-go="menu">◀ BACK</button></div>`);
   const paint=()=>$('screen').querySelectorAll('.snd').forEach(r=>{const id=r.dataset.k,on=SND[id+'On'],v=SND[id];r.classList.toggle('off',!on);r.querySelector('.sndm').textContent=on?'ON':'OFF';
     r.querySelectorAll('.sndbar i').forEach((b,i)=>b.classList.toggle('lit',i<v));r.querySelector('.sndv').textContent=on?v:'—'});paint();
-  const test=id=>{if(id==='voice')say('Pinky tornado!',2);else{tone(523,0,.12,'square',.05*SND.music/7*(SND.musicOn?1:0));tone(784,0,.15,'square',.05*SND.music/7*(SND.musicOn?1:0),.1)}};
+  const vs=usVoices(),cur=id=>id==='ann'?annVoice:scoreVoice,vpaint=()=>$('screen').querySelectorAll('.sndvc').forEach(r=>{const v=cur(r.dataset.k);r.querySelector('.vname').textContent=v?v.name.replace(/Microsoft |Google |English|\(United States\)|Online|\(Natural\)|-/g,' ').replace(/\s+/g,' ').trim().slice(0,22):'—'});vpaint();
+  const vtest=id=>id==='ann'?say('TORNADO DISCO SPIN!',4):callScore(250000);
+  $('screen').querySelectorAll('.sndvc').forEach(r=>{const id=r.dataset.k;r.querySelectorAll('.sndb').forEach(b=>b.onclick=()=>{if(!vs.length)return;const i=(vs.indexOf(cur(id))+ +b.dataset.d+vs.length)%vs.length;
+      if(id==='ann'){annVoice=vs[i];SND.annName=vs[i].name}else{scoreVoice=vs[i];SND.scoreName=vs[i].name}sndSave();vpaint();vtest(id)});r.querySelector('.sndt').onclick=()=>vtest(id)});
+  const test=id=>{if(id==='voice')say('PINKY TORNADO!',4);else{tone(523,0,.12,'square',.05*SND.music/7*(SND.musicOn?1:0));tone(784,0,.15,'square',.05*SND.music/7*(SND.musicOn?1:0),.1)}};
   $('screen').querySelectorAll('.snd').forEach(r=>{const id=r.dataset.k;
     r.querySelector('.sndm').onclick=()=>{SND[id+'On']=SND[id+'On']?0:1;sndSave();paint();if(SND[id+'On'])test(id)};
     r.querySelectorAll('.sndb').forEach(b=>b.onclick=()=>{SND[id]=Math.max(1,Math.min(10,SND[id]+ +b.dataset.d));SND[id+'On']=1;sndSave();paint();test(id)});
@@ -851,35 +858,44 @@ function bdIcons(){if(BD_ICONS)return BD_ICONS;if(!RULES)RULES=rulesCards();
 function firstPlace(){const top=currentTop();return score>0&&!top.some(t=>t.score>=score)}
 function qualTop(){const top=currentTop();return score>0&&top.filter(t=>t.score>=score).length<10}
 // ---------- the announcer: a game-show voice calls out power-ups and big moves (browser speech, English) ----------
-const SPEECH='speechSynthesis' in window;let annVoice=null,sayT=0;
-function pickVoice(){if(!SPEECH)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
-  annVoice=vs.find(v=>/male|daniel|david|fred|alex|guy|george|mark|james/i.test(v.name)&&!/female/i.test(v.name))||vs.find(v=>/en-(US|GB)/i.test(v.lang))||vs[0]||null}
-let scoreVoice=null;
-function pickScoreVoice(){if(!SPEECH)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&v!==annVoice);
-  scoreVoice=vs.find(v=>/male|daniel|david|fred|alex|guy|george|mark|james|rishi|arthur/i.test(v.name)&&!/female/i.test(v.name))||vs.find(v=>/en-GB/i.test(v.lang))||vs[0]||annVoice}
-if(SPEECH){pickVoice();pickScoreVoice();speechSynthesis.onvoiceschanged=()=>{pickVoice();pickScoreVoice()}}
+const SPEECH='speechSynthesis' in window;let annVoice=null,sayT=0,scoreVoice=null;
+// American English voices only (falls back to any English if the device has no US voice)
+function usVoices(){if(!SPEECH)return[];const all=speechSynthesis.getVoices(),us=all.filter(v=>/en[-_]US/i.test(v.lang));return us.length?us:all.filter(v=>/^en/i.test(v.lang))}
+const MALE=/david|guy|mark|alex|fred|ralph|tom|aaron|evan|nathan|eric|steffan|christopher|roger|davis|tony|jason|male|iom|iob|iol|tpd/i,FEMALE=/female|zira|aria|jenny|samantha|victoria|susan|karen|allison|ava|joanna|salli|kimberly|ivy|tpf|tpc|sfg/i;
+function pickVoices(){const vs=usVoices();if(!vs.length)return;const by=n=>vs.find(v=>v.name===n);
+  annVoice=by(SND.annName)||vs.find(v=>FEMALE.test(v.name))||vs[0];
+  const males=vs.filter(v=>MALE.test(v.name)&&!FEMALE.test(v.name));scoreVoice=by(SND.scoreName)||males[0]||vs.find(v=>v!==annVoice)||annVoice}
+if(SPEECH){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
 // the second voice: a deep, calm man reading out big scores – 50k, 100k, 200k, 500k, 750k, 1M, then every 250k
 const SCORE_CALLS=[50000,100000,200000,500000,750000,1000000];
 function scoreCallAt(i){return i<SCORE_CALLS.length?SCORE_CALLS[i]:1000000+(i-SCORE_CALLS.length+1)*250000}
 function numWords(v){return v>=1000000?(v%1000000?(v/1000000).toString().replace('.',' point ')+' million':(v/1000000===1?'one million':v/1000000+' million')):(v/1000)+' thousand'}
-function callScore(v){if(!SPEECH||muted||!voiceVol())return;try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v)+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-GB';if(scoreVoice)u.voice=scoreVoice;
-  u.rate=.85;u.pitch=.55;u.volume=voiceVol();speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
+function callScore(v){if(!SPEECH||muted||!voiceVol())return;try{speechSynthesis.cancel();sayPrio=5;const u=new SpeechSynthesisUtterance(numWords(v).replace(/^./,c=>c.toUpperCase())+' points!');u.onend=()=>{if(sayPrio===5){sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)}};u.lang='en-US';if(scoreVoice)u.voice=scoreVoice;
+  u.rate=.8;u.pitch=.3;/* deep, slow, gravelly */u.volume=voiceVol();speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
 // the announcer's priorities: 4 = round end / super moves, 3 = power-ups and rivals, 2 = big tricks, 1 = small stuff.
 // A more important line cuts in; an equal or smaller one waits (only the best one waiting is kept) or is dropped if trivial.
 // When it's quiet she happily calls out the small stuff too.
 function annPrio(t){t=String(t).toUpperCase();
-  if(/QUEEN|OUT OF BREATH|TORNADO DISCO|SCARY BEAST|TOP TEN|WELL RUN/.test(t))return 4;
-  if(/PINKY TORNADO|DISCO SPIN|SAUSAGE|BULLET|LAPPED BY|IS HERE/.test(t))return 3;
+  if(/QUEEN|OUT OF BREATH|TOP TEN|WELL RUN|IS HERE|IS BACK|TORNADO DISCO|SCARY BEAST|PINKY TORNADO|DISCO SPIN|SAUSAGE|BULLET/.test(t))return 4;
+  if(/LAPPED BY/.test(t))return 3;
   if(/READY|LAP ×3|TIMBER|MEGA|GROUP|FEVER|SUPER/.test(t))return 2;return 1}
+// what the announcer actually says: plain American English (no symbols, numbers spelled out), a hype word and a pause before the big calls
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const SAYFIX={"PINKY IS HERE":"Pinky ... is in the ring","GOLDIE IS HERE":"Goldie ... is in the ring","PINKY IS BACK":"Pinky is back in the ring","GOLDIE IS BACK":"Goldie is back in the ring",
+  "LAPPED BY PINKY":"Pinky lapped you","LAPPED BY GOLDIE":"Goldie lapped you","YUCK! SLIPPY":"Yuck! Slippery","BUMP! −1 LAP":"Bump! Minus one lap","WATCH OUT, LEASH":"Watch out! Dog on a leash",
+  "OUT OF BREATH":"Ketty is out of breath","SAUSAGE RAIN":"It's raining sausages","SCARED":"Scared him","GRR":"","RUFF":"","WOOF":"","ROOOAR":""};
+function annText(t,big){let x=String(t).toUpperCase().replace(/[!?.]+$/,'').trim();for(const k in SAYFIX)if(x.startsWith(k)){x=SAYFIX[k];break}
+  x=x.replace(/×\s*(\d+)/g,(m,n)=>' times '+(NUMW[+n]||n)).replace(/[−-]\s*(\d+)/g,(m,n)=>' minus '+(NUMW[+n]||n)).replace(/[!?]/g,'.').toLowerCase().replace(/\s+/g,' ').trim();
+  if(!x)return'';x=x.charAt(0).toUpperCase()+x.slice(1);
+  if(!big)return x+'!';
+  const hype=['Oh my god!','Here we go!','Ladies and gentlemen,','Are you kidding me?!','By god!','Unbelievable!','Holy cow!'][Math.random()*7|0];
+  return hype+' ... '+x+'!'}// lower case on purpose: some voices spell out short words written in capitals
 let sayPrio=0,sayNext=null;
 function say(t,prio){if(!SPEECH||muted||!voiceVol())return;prio=Math.max(prio||0,annPrio(t));const busy=speechSynthesis.speaking&&sayPrio>0;
   if(busy&&prio<=sayPrio){if(prio>=2&&(!sayNext||prio>=sayNext.prio))sayNext={t,prio};return}
-  let txt=String(t).replace(/×\s*(\d+)/g,' times $1').replace(/[!?.]+/g,'').replace(/[−-]/g,' minus ').toLowerCase().trim();
-  // wrestling-announcer style: stretch the last vowel of the last word ("spiiiin!"), hype word in front of the big calls
-  const big=prio>=3;if(/[a-z]$/.test(txt))txt=txt.replace(/([aeiouy])([^aeiouy\s]*)$/,(m,v,rest)=>v.repeat(big?5:3)+rest);txt+='!';
-  if(big)txt=['ohhh! ','yes! ','here it comes! ','ladies and gentlemen! ','oh my! '][Math.random()*5|0]+txt;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annVoice)u.voice=annVoice;
-    u.rate=big?.92:1.05;u.pitch=big?1.25:1.1;u.volume=voiceVol();sayPrio=prio;
+  const big=prio>=3,txt=annText(t,big);
+  if(!txt)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(annVoice)u.voice=annVoice;
+    u.rate=big?.98:1.08;u.pitch=big?1.15:1.05;u.volume=voiceVol();sayPrio=prio;
     u.onend=()=>{if(sayPrio!==prio)return;sayPrio=0;const n=sayNext;sayNext=null;if(n)setTimeout(()=>say(n.t,n.prio),120)};
     speechSynthesis.speak(u);sayT=performance.now()}catch(_){}}
 function showSummary(){state='over';const k=PK,bd={};BD_ROWS.forEach(([id])=>bd[id]=k.bd[id]||{b:0,p:0,n:0});
