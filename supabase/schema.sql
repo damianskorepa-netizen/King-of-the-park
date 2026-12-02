@@ -1,12 +1,12 @@
--- King of the Park – online leaderboard (Supabase / Postgres)
+-- Queen of the Park – online leaderboard (Supabase / Postgres)
 -- Paste the whole file into Supabase → SQL Editor → Run.
 
 create table if not exists public.scores (
   id         bigint generated always as identity primary key,
   name       text not null check (char_length(name) between 1 and 12),
-  score      integer not null check (score between 0 and 5000000),
-  laps       integer not null default 0 check (laps between 0 and 3000),
-  seconds    integer not null default 0 check (seconds between 0 and 1200),
+  score      integer not null check (score between 0 and 100000000),
+  laps       integer not null default 0 check (laps between 0 and 5000),
+  seconds    integer not null default 0 check (seconds between 0 and 200),
   created_at timestamptz not null default now()
 );
 create index if not exists scores_score_idx on public.scores (score desc);
@@ -30,8 +30,8 @@ begin
   if n is null or char_length(n) not between 1 and 12 or n !~ '^[A-Z0-9 _.\-]+$' then
     raise exception 'bad name';
   end if;
-  -- a round starts at 40 s and gets +1 s per lap; Pinky can take time away, so allow a little slack
-  if p_seconds < 20 or p_seconds > 40 + p_laps + 30 then
+  -- a round starts at 40 s, laps add time, capped at 2 minutes (a little slack on top)
+  if p_seconds < 20 or p_seconds > 130 then
     raise exception 'bad time';
   end if;
   -- you can't lap more than a few dogs per second
@@ -39,7 +39,7 @@ begin
     raise exception 'bad laps';
   end if;
   -- generous ceiling per lap (multipliers, joy ×5, tricks, groups)
-  if p_score < 0 or p_score > 2000 + p_laps * 25000 then
+  if p_score < 0 or p_score > 100000000 or p_score > 50000 + p_laps * 100000 then
     raise exception 'bad score';
   end if;
   -- one score per name every 20 s
