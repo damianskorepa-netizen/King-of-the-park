@@ -151,6 +151,16 @@ body:not(.playing) #bar #fs{background:var(--burt);color:#1a1626;font-size:22px;
 @media (pointer:coarse){body:not(.playing) #bar{right:auto;left:max(8px,env(safe-area-inset-left,0px));flex-wrap:nowrap}body:not(.playing) .ov{padding-top:calc(2cqw + 40px)}}
 @keyframes nope{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.nope{animation:nope .25s 2}
 .v2tag{grid-column:1/-1;text-align:center;margin:-1.5cqw 0 0;font-size:2.2cqw;color:#9fe07a;letter-spacing:.3cqw}
+/* story mode */
+.city{position:relative;width:min(80cqw,100%);aspect-ratio:16/10;margin:.6cqw auto}.city img{width:100%;height:100%;display:block;border:.3cqw solid #14111f}
+.city .pin{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;min-width:0!important;width:auto!important;height:auto!important}
+.pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.2cqw;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+.pin b{display:grid;place-items:center;width:4.4cqw;height:4.4cqw;border-radius:50%;background:var(--c);color:#14111f;font-size:2.8cqw;border:.4cqw solid #14111f;box-shadow:0 .3cqw 0 rgba(0,0,0,.4)}
+.pin span{font-size:1.7cqw;background:#14111f;color:var(--c);padding:.1cqw .6cqw;white-space:nowrap}.pin i{position:absolute;top:-2.4cqw;font-style:normal;font-size:2.4cqw}
+.pin:hover b{transform:scale(1.12)}.pin.locked{filter:grayscale(1) brightness(.7);pointer-events:none}
+.races{display:grid;gap:.6cqw;width:min(74cqw,100%)}.race{display:grid;grid-template-columns:1fr auto 10cqw auto;align-items:center;gap:1.4cqw;background:rgba(20,17,31,.7);border:.25cqw solid #4a4560;padding:.5cqw 1cqw;font-size:2.6cqw}
+.race.boss{border-color:#ff5a5a;background:rgba(80,20,30,.55)}.race .rs{color:#ffd23a;letter-spacing:.2cqw}.race .rt{color:#9a96b8;text-align:right}.race button{font-size:2.2cqw;padding:.4cqw 1.4cqw}.race.locked{opacity:.55}
+.bigstars{font-size:7cqw;color:#ffd23a;margin:.4cqw 0;letter-spacing:1cqw}
 </style>
 </head>
 <body>
@@ -833,7 +843,7 @@ const num=v=>v.toLocaleString('en-US');
 function fitScreen(){const s=$('screen');if(s.hidden)return;s.style.zoom='';for(let i=0;i<3;i++){const r=s.clientHeight/s.scrollHeight;if(r>=.995)break;s.style.zoom=((+s.style.zoom||1)*r*.99).toFixed(3)}}
 addEventListener('resize',()=>requestAnimationFrame(fitScreen));
 function show(html){setPlaying(false);const s=$('screen');s.style.zoom='';s.innerHTML=html;s.hidden=false;requestAnimationFrame(fitScreen);
-  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();({play:start,tutorial:()=>{tutWant=true;start()},top:showTop,all:showAll,privacy:showPrivacy,rules:showRules,sound:showSound,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
+  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audioOn();if(STORY_GO[b.dataset.go])return STORY_GO[b.dataset.go](b.dataset);({play:start,tutorial:()=>{tutWant=true;start()},top:showTop,all:showAll,privacy:showPrivacy,rules:showRules,sound:showSound,menu:showTitle,save:saveName,next:showOver,install:installGo})[b.dataset.go]()});
   const f=s.querySelector('input')||s.querySelector('[data-go=play]');try{f&&f.focus({preventScroll:true})}catch(_){}}
 function hide(){$('screen').hidden=true}
 function setPlaying(on){document.body.classList.toggle('playing',on);cgGameplay(on&&!paused)}
@@ -875,7 +885,7 @@ function showTitle(fresh){state='title';PK=null;const top=currentTop();if(fresh!
     <h1>QUEEN OF THE PARK</h1><p class="v2tag">v2 · in development</p>
     <div class="hero"><img src="${PINKY_SRC}" alt="Pinky" class="side"><img src="${KETTY_PIX}" alt="Ketty, queen of the park" class="queen px"><img src="${GOLDIE_SRC}" alt="Goldie" class="side"></div>
     <div class="board"><p class="lvl">Top players ${boardTag()}</p>${boardHTML(top,-1,5)}</div>
-    <div class="btns"><button type="button" data-go="play">PLAY</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="rules">HOW TO PLAY</button><button type="button" class="sec" data-go="sound">SOUND</button>${canInstall()?'<button type="button" class="inst" data-go="install">INSTALL APP</button>':''}</div>
+    <div class="btns"><button type="button" data-go="city">STORY</button><button type="button" data-go="play">ENDLESS</button><button type="button" class="sec" data-go="top">TOP 10</button><button type="button" class="sec" data-go="rules">HOW TO PLAY</button><button type="button" class="sec" data-go="sound">SOUND</button>${canInstall()?'<button type="button" class="inst" data-go="install">INSTALL APP</button>':''}</div>
   </div>`)}
 function showTop(hl,fresh){state=state==='over'?'over':'title';const top=currentTop();if(fresh!==false&&typeof hl!=='number')refreshTop(()=>{if($('screen').querySelector('.board.wide'))showTop(hl,false)});
   show(`<h2>Top 10 players</h2><p class="lvl">${boardTag().replace('· ','')}</p><div class="board wide">${boardHTML(top,typeof hl==='number'?hl:-1,10)}</div>
@@ -1073,7 +1083,7 @@ addEventListener('keydown',e=>{audioOn();if(e.target&&e.target.tagName==='INPUT'
   if(e.code==='KeyT'){tornadoGo();return}
   if(e.code==='KeyE'||e.code==='KeyQ'){discoGo();return}
   if(e.code==='KeyX'||e.code==='KeyB'){barkGo();return}
-  if(e.code==='KeyR'){if(state!=='play'&&state!=='over')return;e.preventDefault();start();return}
+  if(e.code==='KeyR'){if(state!=='play'&&state!=='over')return;e.preventDefault();if(PK&&PK.race)raceStart({d:PK.d,r:PK.r});else start();return}
   if(e.code==='KeyP'||e.code==='Escape'){if(state==='play')setPause(!paused);return}
   if(e.code==='KeyM')toggleMute()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys6[k]=0});
@@ -1081,7 +1091,7 @@ addEventListener('blur',()=>{keys6.l=keys6.r=keys6.u=keys6.d=0;if(state==='play'
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')setPause(true)});
 $('pauseOv').addEventListener('click',()=>setPause(false));
 $('pauseB').addEventListener('click',e=>{e.currentTarget.blur();if(state==='play')setPause(!paused)});
-$('restartB').addEventListener('click',e=>{e.currentTarget.blur();audioOn();start()});
+$('restartB').addEventListener('click',e=>{e.currentTarget.blur();audioOn();if(PK&&PK.race)raceStart({d:PK.d,r:PK.r});else start()});
 $('tutSkip').addEventListener('click',e=>{e.currentTarget.blur();if(PK&&PK.tut)tutEnd()});addEventListener('keydown',e=>{if(e.key==='Escape'&&PK&&PK.tut&&state==='play')tutEnd()});
 $('mute').addEventListener('click',e=>{e.currentTarget.blur();toggleMute()});
 $('fs').addEventListener('click',e=>{e.currentTarget.blur();const d=document.documentElement;
@@ -1110,13 +1120,134 @@ joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',jo
 /* ---------- main loop: fixed 60 steps a second ---------- */
 let last=0,acc=0;const STEP=1000/FPS;
 function render(){ctx.setTransform(SC,0,0,SC,0,0);ctx.imageSmoothingEnabled=false;
-  if(PK){drawPark();if(PK.tut&&state==='play')drawTut(PK)}
+  if(PK){if(PK.race)drawRace();else{drawPark();if(PK.tut&&state==='play')drawTut(PK)}}
   else{// title backdrop: the park slowly drifting by
     const span=PW-W,t=(tick*.25)%(span*2),x=t<span?t:span*2-t;ctx.drawImage(PARKBG,-Math.round(x),-60);
     TREES6.forEach(([tx,ty,rr],i)=>ctx.drawImage(CANOPY[i],tx-rr-4-Math.round(x),ty-rr-4-60))}}
 function frame(t){requestAnimationFrame(frame);if(!last)last=t;acc+=Math.min(100,t-last);last=t;
-  while(acc>=STEP){acc-=STEP;if(state==='play'&&!paused){tick++;updatePark()}else if(!paused)tick++}
+  while(acc>=STEP){acc-=STEP;if(state==='play'&&!paused){tick++;PK&&PK.race?updateRace():updatePark()}else if(!paused)tick++}
   render()}
+/* ================= STORY MODE: Queen of the Neighborhood (v2, work in progress) =================
+   A city map with 8 districts. Each district: 3 races to earn reputation, then a boss race.
+   DEV mode (on for now) unlocks everything so every race can be clicked through. */
+const STORY_DEV=true;
+const DISTRICTS=[
+  {n:'PARK',cz:'Letná',x:.219,y:.18,col:'#ffd23a',track:'#b8ae98',edge:'#8a8270',boss:{name:'PINKY',col:'#ffffff',jacket:'#ff5fa8',spd:1.0},races:['Park Sprint','Tree Slalom','Hedge Loop']},
+  {n:'LESSER TOWN',cz:'Malá Strana',x:.35,y:.56,col:'#ff8f5a',track:'#8f8a86',edge:'#5e5a58',boss:{name:'BARON VON DACHS',col:'#8a4a22',spd:1.03},races:['Cobble Dash','Tram Alley','Castle Steps']},
+  {n:'CANAL',cz:'Kampa',x:.4375,y:.70,col:'#78c8ff',track:'#c8b08a',edge:'#7a6448',boss:{name:'CAPTAIN SPLASH',col:'#3a3440',spd:1.05},races:['Footbridge Run','Mill Wheel','Devil\'s Canal']},
+  {n:'BRIDGE',cz:'Karlův most',x:.519,y:.47,col:'#ffffff',track:'#a89c88',edge:'#6a6050',boss:{name:'STONE BULLDOG',col:'#9a9692',spd:1.07},races:['Statue Slalom','Tourist Rush','Tower Gate']},
+  {n:'OLD TOWN',cz:'Staré Město',x:.669,y:.30,col:'#ff78a0',track:'#9a9086',edge:'#625a52',boss:{name:'CLOCKWORK CORGI',col:'#d8a060',spd:1.09},races:['Square Loop','Pigeon Panic','Clock Chase']},
+  {n:'EMBANKMENT',cz:'Náplavka',x:.625,y:.70,col:'#82e696',track:'#b0a898',edge:'#706858',boss:{name:'GOLDIE',col:'#d8a8a0',gold:1,spd:1.11},races:['Riverside Run','Boat Dock','Food Stall Drift']},
+  {n:'HILL TOWER',cz:'Žižkov',x:.85,y:.30,col:'#c896ff',track:'#8a8490',edge:'#585260',boss:{name:'ŽIŽKOV PITBULL',col:'#5a4a40',spd:1.13},races:['Uphill Sprint','Pub Garden','Tower Spiral']},
+  {n:'FORTRESS',cz:'Vyšehrad',x:.6875,y:.90,col:'#ff5a5a',track:'#9a8e80',edge:'#5e544a',boss:{name:'WOLFHOUND',col:'#c9c2b4',spd:1.16},races:['Wall Run','Cemetery Gate','Legend Loop']}];
+const STORY_KEY='kotp-story';
+function storyLoad(){try{return JSON.parse(localStorage.getItem(STORY_KEY)||'{}')}catch(_){return{}}}
+function storySave(o){try{localStorage.setItem(STORY_KEY,JSON.stringify(o))}catch(_){}}
+const rid=(d,r)=>'d'+d+'r'+r;
+function repOf(d){const s=storyLoad();let n=0;for(let r=0;r<3;r++)n+=(s[rid(d,r)]||{}).st||0;return n}
+function districtOpen(d){return STORY_DEV||d===0||((storyLoad()[rid(d-1,3)]||{}).st||0)>0}
+function bossOpen(d){return STORY_DEV||repOf(d)>=5}
+const starsTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function showCity(){state='title';PK=null;const s=storyLoad();
+  const pins=DISTRICTS.map((D,i)=>{const open=districtOpen(i),beat=((s[rid(i,3)]||{}).st||0)>0;
+    return`<button type="button" class="pin${open?'':' locked'}${beat?' beat':''}" style="left:${D.x*100}%;top:${D.y*100}%;--c:${D.col}" data-go="district" data-d="${i}"><b>${open?i+1:'🔒'}</b><span>${D.n}</span>${beat?'<i>👑</i>':''}</button>`}).join('');
+  show(`<h2 class="sm">Queen of the Neighborhood</h2><p class="lvl">${STORY_DEV?'DEV MODE · everything unlocked':'win races, earn reputation, beat the boss'}</p>
+  <div class="city"><img src="assets/city-map.png" alt="City map">${pins}</div>
+  <div class="btns"><button type="button" class="sec" data-go="menu">◀ MENU</button><button type="button" class="sec" data-go="storyreset">RESET PROGRESS</button></div>`)}
+function showDistrict(ds){const d=+ds.d,D=DISTRICTS[d],s=storyLoad(),rep=repOf(d);
+  const row=(r,name,boss)=>{const v=s[rid(d,r)]||{},open=boss?bossOpen(d):true;
+    return`<div class="race${boss?' boss':''}${open?'':' locked'}"><span class="rn">${boss?'BOSS · ':''}${name}</span><span class="rs">${starsTxt(v.st||0)}</span><span class="rt">${v.t?(v.t/FPS).toFixed(2)+' s':'—'}</span>
+    <button type="button" ${open?'':'disabled'} data-go="race" data-d="${d}" data-r="${r}">${open?'RACE':'🔒 '+Math.max(0,5-rep)+'★'}</button></div>`};
+  show(`<h2 class="sm" style="color:${D.col}">${D.n}</h2><p class="lvl">${D.cz} · reputation ${rep}/9 ★ · boss needs 5 ★</p>
+  <div class="races">${D.races.map((n,r)=>row(r,n,false)).join('')}${row(3,D.boss.name,true)}</div>
+  <div class="btns"><button type="button" class="sec" data-go="city">◀ MAP</button></div>`)}
+/* ---------- tracks: a closed loop through the park, different for every race ---------- */
+function makeTrack(seed){const r=rng(1000+seed*37);
+  for(let tries=0;tries<200;tries++){
+    const a=360+r()*200,b=60+r()*120,c=120+r()*40,e=20+r()*50,f=r()*6,g=r()*6,cx=PW/2+(r()-.5)*120,cy=PH/2-10,k2=1+(r()*3|0),k3=2+(r()*3|0);
+    const raw=[];for(let i=0;i<400;i++){const t=i/400*Math.PI*2;raw.push([cx+a*Math.cos(t)+b*Math.cos(k2*t+f),cy+c*Math.sin(t)+e*Math.sin(k3*t+g)])}
+    if(!raw.every(([x,y])=>inParkM(x,y,34)))continue;
+    // resample to even spacing
+    const pts=[raw[0]];let acc=0;for(let i=1;i<=raw.length;i++){const p=raw[i%raw.length],q=raw[i-1],dd=Math.hypot(p[0]-q[0],p[1]-q[1]);acc+=dd;if(acc>=6){pts.push(p);acc=0}}
+    // the track must not cross itself too tightly: skip shapes where far-apart points come close
+    let bad=false;for(let i=0;i<pts.length&&!bad;i+=3)for(let j=i+25;j<pts.length-25+Math.min(i,25)&&!bad;j+=3)if(Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1])<62)bad=true;
+    if(bad)continue;return pts}
+  return Array.from({length:240},(_,i)=>{const t=i/240*Math.PI*2;return[PW/2+480*Math.cos(t),PH/2+150*Math.sin(t)]})}
+const TRACKS={};
+function trackOf(d,r){const key=d*4+r;if(!TRACKS[key]){const pts=makeTrack(key),N=pts.length;
+  const cv2=mk(PW,PH),g=cv2.getContext('2d'),D=DISTRICTS[d];
+  for(const[x,y]of pts)disc(g,x|0,y|0,25,D.edge);for(const[x,y]of pts)disc(g,x|0,y|0,22,D.track);
+  const rr=rng(5+key);for(let i=0;i<1400;i++){const[x,y]=pts[rr()*N|0];P(g,(x+rr()*36-18)|0,(y+rr()*36-18)|0,1,1,'rgba(255,255,255,.12)')}
+  // kerbs at the corners: red/white blocks where the track bends hard
+  for(let i=0;i<N;i+=2){const p=pts[i],q=pts[(i+4)%N],o=pts[(i-4+N)%N];const a1=Math.atan2(q[1]-p[1],q[0]-p[0]),a0=Math.atan2(p[1]-o[1],p[0]-o[0]);let da=a1-a0;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    if(Math.abs(da)>.16){const nx=-Math.sin(a1)*(da>0?-1:1),ny=Math.cos(a1)*(da>0?-1:1);P(g,(p[0]+nx*23-2)|0,(p[1]+ny*23-2)|0,4,4,((i/2|0)%2)?'#e8e6dc':'#d03a3a')}}
+  // start/finish line: chequered
+  const[sx,sy]=pts[0],[tx,ty]=pts[2],ang=Math.atan2(ty-sy,tx-sx);g.save();g.translate(sx,sy);g.rotate(ang);for(let i=-22;i<22;i+=4)for(let j=0;j<8;j+=4)P(g,j-4,i,4,4,((i+j)/4&1)?'#ffffff':'#151320');g.restore();
+  // trees that stand on the track are taken away for this race
+  const gone=new Map();TREES6.forEach(([tx2,ty2,rr2],i)=>{if(pts.some(([x,y])=>Math.hypot(x-tx2,y-ty2)<rr2*.55+30))gone.set(i,{t:99,a:0,race:1})});
+  TRACKS[key]={pts,N,bg:cv2,gone}}return TRACKS[key]}
+/* ---------- the race ---------- */
+const RACE_LAPS=3,RC_COLS=['#c8a060','#8a5a3a','#9a9692','#3a3440','#e0cfa0'];
+function nearIdx(T,x,y,from){let best=from,bd=1e9;for(let k=-12;k<=30;k++){const i=((from+k)%T.N+T.N)%T.N,[px,py]=T.pts[i],dd=(px-x)**2+(py-y)**2;if(dd<bd){bd=dd;best=i}}return[best,Math.sqrt(bd)]}
+function raceStart(ds){const d=+ds.d,r=+ds.r,T=trackOf(d,r),D=DISTRICTS[d],boss=r===3;hide();setPlaying(true);
+  const[x0,y0]=T.pts[T.N-8],[x1,y1]=T.pts[0],a=Math.atan2(y1-y0,x1-x0),nx=-Math.sin(a),ny=Math.cos(a);
+  const place=(back,side)=>{const[bx,by]=T.pts[(T.N-8-back*3+T.N)%T.N];return[bx+nx*side*12,by+ny*side*12]};
+  const[mx,my]=place(0,-1);
+  PK={race:1,d,r,T,boss,felled:T.gone,me:{x:mx,y:my,vx:0,vy:0,ang:a,head:a,anim:0,prog:-8,idx:T.N-8},cx:0,cy:0,time:0,cd:3*FPS,pop:[],dust:[],done:0,fin:0,rivals:[]};
+  const n=boss?1:3;for(let i=0;i<n;i++){const[rx,ry]=place(boss?0:i+1-(i>0?0:0),boss?1:(i%2?-1:1)*(i===0?1:1)),o=newDog6(rx,ry,boss?D.boss.col:RC_COLS[(d+i)%RC_COLS.length],1);
+    o.ang=a;o.idx=T.N-8;o.prog=-8-(boss?0:(i+1)*0);o.off=(boss?0:(i-1)*9);
+    o.spd=boss?D.boss.spd:(.84+r*.035+d*.02+i*.025);o.name=boss?D.boss.name:['REX','BUDDY','LUNA','MAX','ROCKY'][(d+i)%5];
+    if(boss){o.boss=1;if(D.boss.jacket)o.jacket=D.boss.jacket;if(D.boss.gold)o.gold=1}PK.rivals.push(o)}
+  state='play';setPause(false);keys6.l=keys6.r=keys6.u=keys6.d=0;tone(440,0,.12,'square',.05)}
+function updateRace(){const k=PK,me=k.me,T=k.T,MAX=2.5;k.time++;
+  if(k.cd>0){k.cd--;if(k.cd%FPS===0)tone(k.cd?440:880,0,.15,'square',.06);k.time=0}
+  else{
+    // Ketty: same controls and drift as in the park; off the track (on the grass) she is slower
+    const[ni,dist]=nearIdx(T,me.x,me.y,me.idx);let dp=ni-me.idx;if(dp>T.N/2)dp-=T.N;if(dp<-T.N/2)dp+=T.N;me.prog+=dp;me.idx=ni;
+    const on=dist<23;if(!k.fin){const kx=(keys6.r-keys6.l)+joyV.x,ky=(keys6.d-keys6.u)+joyV.y,m=mouseDir(me);moveMe6(me,kx||ky?kx:m.x,kx||ky?ky:m.y,MAX*1.5*(on?1:.62),false)}
+    else{me.vx*=.95;me.vy*=.95;collide6(me)}
+    if(!on&&!(tick%3))k.dust.push({x:me.x,y:me.y,l:20});
+    if(me.slide>.9&&!(tick%2))k.dust.push({x:me.x+(Math.random()*4-2),y:me.y+(Math.random()*4-2),l:28});
+    // rivals follow the racing line a few steps ahead; a little rubber band keeps the race close
+    for(const o of k.rivals){const[ri]=nearIdx(T,o.x,o.y,o.idx);let rp=ri-o.idx;if(rp>T.N/2)rp-=T.N;if(rp<-T.N/2)rp+=T.N;o.prog+=rp;o.idx=ri;
+      if(o.done){o.vx*=.95;o.vy*=.95;collide6(o);continue}
+      const tgt=T.pts[(ri+7)%T.N],nx2=T.pts[(ri+8)%T.N],a2=Math.atan2(nx2[1]-tgt[1],nx2[0]-tgt[0]),tx=tgt[0]-Math.sin(a2)*o.off,ty=tgt[1]+Math.cos(a2)*o.off;
+      const gap=me.prog-o.prog,band=gap>T.N*.25?1.12:gap<-T.N*.25?.9:1;
+      moveDog6(o,tx-o.x,ty-o.y,MAX*1.5*1.2*o.spd*band*.92,.16);
+      if(o.prog>=RACE_LAPS*T.N){o.done=++k.done}}
+    // Ketty's lap and finish
+    const lap=Math.floor(Math.max(0,me.prog)/T.N);if(lap>(me.lap||0)&&lap<RACE_LAPS){me.lap=lap;k.pop.push({x:me.x,y:me.y-20,t:lap===RACE_LAPS-1?'FINAL LAP!':'LAP '+(lap+1),life:70,col:'#ffd23a'});tone(988,0,.1,'square',.05);tone(1319,0,.14,'square',.05,.1)}
+    if(!k.fin&&me.prog>=RACE_LAPS*T.N){k.fin=1;k.place=++k.done;k.finT=k.time;sfx.win&&sfx.win();setTimeout(()=>raceResult(),1600)}}
+  k.pop=k.pop.filter(p=>--p.life>0);for(let i=k.dust.length-1;i>=0;i--)if(--k.dust[i].l<=0)k.dust.splice(i,1);
+  k.cx=Math.max(0,Math.min(PW-VW,me.x-VW/2));k.cy=Math.max(0,Math.min(PH-VH,me.y-VH/2))}
+function racePos(k){return 1+k.rivals.filter(o=>o.done?(!k.fin||o.done<k.place):o.prog>k.me.prog).length}
+function drawRace(){const k=PK,T=k.T,D=DISTRICTS[k.d];ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.scale(ZOOM,ZOOM);ctx.translate(-Math.round(k.cx),-Math.round(k.cy));ctx.drawImage(PARKBG,0,0);ctx.drawImage(T.bg,0,0);
+  for(const p of k.dust){ctx.globalAlpha=p.l/28*.6;ctx.fillStyle='#d8cfb8';ctx.fillRect(Math.round(p.x)-1,Math.round(p.y)-1,2,2)}ctx.globalAlpha=1;
+  for(const o of k.rivals)drawDog6(o,o.col,!!o.jacket,o.boss?.62:.7);
+  drawDog6(k.me,'#ffffff',true,.55);
+  TREES6.forEach(([tx,ty,rr],i)=>{if(!T.gone.has(i))ctx.drawImage(CANOPY[i],tx-rr-4,ty-rr-4)});
+  for(const o of k.rivals){ctx.font='7px '+FONT;ctx.textAlign='center';ctx.fillStyle=o.boss?'#ff5a5a':'#e8e4f8';ctx.fillText(o.name,o.x,o.y-12)}
+  for(const p of k.pop){ctx.font='14px '+FONT;ctx.textAlign='center';ctx.fillStyle='#14111f';ctx.fillText(p.t,p.x+1,p.y+1-(70-p.life)*.3);ctx.fillStyle=p.col;ctx.fillText(p.t,p.x,p.y-(70-p.life)*.3)}
+  ctx.restore();
+  // HUD
+  const me=k.me,lap=Math.min(RACE_LAPS,Math.floor(Math.max(0,me.prog)/T.N)+1),pos=k.fin?k.place:racePos(k),tot=k.rivals.length+1;
+  ctx.textBaseline='top';ctx.font='16px '+FONT;ctx.textAlign='left';const sh=(t,x,y,c)=>{ctx.fillStyle='#14111f';ctx.fillText(t,x+1,y+1);ctx.fillStyle=c;ctx.fillText(t,x,y)};
+  sh('LAP '+lap+'/'+RACE_LAPS,8,6,'#ffd23a');ctx.textAlign='right';sh(['1ST','2ND','3RD','4TH'][pos-1]+' / '+tot,W-8,6,pos===1?'#9fe07a':'#ffffff');
+  ctx.textAlign='center';sh(((k.fin?k.finT:k.time)/FPS).toFixed(2),W/2,6,'#ffffff');ctx.font='8px '+FONT;sh(D.n+' · '+(k.boss?'BOSS: '+D.boss.name:D.races[k.r]),W/2,24,D.col);
+  if(k.cd>0){const n=Math.ceil(k.cd/FPS);ctx.font='48px '+FONT;ctx.textBaseline='middle';sh(String(n),W/2,H/2,'#ffd23a')}
+  else if(k.time<FPS){ctx.font='48px '+FONT;ctx.textBaseline='middle';sh('GO!',W/2,H/2,'#9fe07a')}
+  if(k.fin){ctx.font='32px '+FONT;ctx.textBaseline='middle';sh(k.place===1?'YOU WIN!':'FINISH',W/2,H/2-10,k.place===1?'#ffd23a':'#ffffff')}
+  ctx.textBaseline='alphabetic'}
+function raceResult(){const k=PK;if(!k||!k.race)return;const s=storyLoad(),id=rid(k.d,k.r),st=k.place===1?3:k.place===2?2:k.place===3?1:0,prev=s[id]||{};
+  const won=k.boss?k.place===1:st>0;s[id]={st:Math.max(prev.st||0,k.boss?(won?3:0):st),t:prev.t&&prev.t<k.finT?prev.t:k.finT};storySave(s);state='over';
+  const D=DISTRICTS[k.d],nextR=k.r<3?k.r+1:null;
+  show(`<h2 class="sm">${k.boss?(won?D.boss.name+' BEATEN!':'THE BOSS WINS'):['1ST PLACE!','2ND PLACE','3RD PLACE','4TH PLACE'][k.place-1]}</h2>
+  <p class="lvl">${D.n} · ${k.boss?'boss race':D.races[k.r]} · ${(k.finT/FPS).toFixed(2)} s${prev.t&&k.finT<prev.t?' · NEW BEST!':''}</p>
+  <p class="bigstars">${starsTxt(k.boss?(won?3:0):st)}</p>${k.boss&&won?`<p class="lvl" style="color:#ffd23a">👑 ${D.n} is yours!</p>`:''}
+  <div class="btns"><button type="button" data-go="race" data-d="${k.d}" data-r="${k.r}">RETRY</button>${nextR!==null?`<button type="button" class="sec" data-go="race" data-d="${k.d}" data-r="${nextR}">NEXT ${nextR===3?'(BOSS)':'RACE'}</button>`:''}<button type="button" class="sec" data-go="district" data-d="${k.d}">◀ ${D.n}</button></div>`)}
+const STORY_GO={city:showCity,district:showDistrict,race:raceStart,storyreset:()=>{try{localStorage.removeItem(STORY_KEY)}catch(_){}showCity()}};
+
 // ---------- photo mode: ?shots in the URL saves a big PNG every 3 s of play (and K any time) – for store screenshots ----------
 const SHOTS=/[?&]shots/.test(location.search);let shotN=0,shotT=0;
 function shoot(){try{const sc=Math.max(1,Math.round(1920/cv.width)),c=document.createElement('canvas');c.width=cv.width*sc;c.height=cv.height*sc;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(cv,0,0,c.width,c.height);
