@@ -647,16 +647,46 @@ function drawFood(f){const x=Math.round(f.x),y=Math.round(f.y),sz=Math.max(.3,1-
   const w=Math.max(2,Math.round(10*f.left)),yy=y-Math.round(f.z);ctx.fillStyle='#14111f';ctx.fillRect(x-w/2-1|0,yy-3,w+2,6);ctx.fillStyle='#8a3a2a';ctx.fillRect(x-w/2|0,yy-2,w,4);ctx.fillStyle='#c0503a';ctx.fillRect(x-w/2+1|0,yy-2,Math.max(1,w-2),2);
   if(f.left>.9){ctx.fillStyle='#e8d0a0';ctx.fillRect(x-w/2-1|0,yy-1,1,2);ctx.fillRect(x+w/2|0,yy-1,1,2)}}
 function drawDog6(d,col,white,sc){if(d.hop>0){sc=(sc||1)*(1+Math.sin(d.hop/14*Math.PI)*.35);if(!paused&&state==='play')d.hop--}ctx.save();ctx.translate(Math.round(d.x),Math.round(d.y));const s=(sc||1)*1.5,sh=s/1.5;ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(Math.round(-6*sh),Math.round(-5*sh),Math.round(13*sh),Math.round(12*sh));ctx.rotate(d.ang+Math.PI/2);ctx.scale(s,s);
-  const leg=Math.sin(d.anim)*1.5,dark=white?'#c9cfdd':'rgba(0,0,0,.35)';
-  ctx.fillStyle=white?'#d8dde8':col;ctx.fillRect(-4,-2+leg,2,3);ctx.fillRect(2,-2-leg,2,3);ctx.fillRect(-4,4-leg,2,3);ctx.fillRect(2,4+leg,2,3);
-  ctx.fillStyle=col;ctx.fillRect(-3,-4,6,10);ctx.fillStyle=dark;ctx.fillRect(2,-4,1,10);ctx.fillStyle=col;ctx.fillRect(-3,-9,6,5);ctx.fillStyle=white?'#efe1c4':dark;ctx.fillRect(-4,-8,1,4);ctx.fillRect(3,-8,1,4);
+  // style A: rounded body, head with snout, eyes and ears, a tail, breed shapes, shading and a dark outline
+  const br=d.br||(white?(d.jacket?'poodle':'bichon'):d.gold?'hairless':DOG_BR[(DOG_COLS.indexOf(col)+12)%DOG_BR.length]);
+  const lit=shadeC(col,1.18),drk=shadeC(col,.72),ear=white?'#efe1c4':shadeC(col,.62),leg=Math.sin(d.anim)*1.5,wag=Math.sin((d.anim||0)*2)*1.2;
+  const long=br==='dach'?2:0,R=[];const r=(x,y,w,h,c)=>R.push([x,y,w,h,c]);
+  // legs
+  r(-5,-2+leg,2,2,drk);r(3,-2-leg,2,2,drk);r(-5,4+long-leg,2,2,drk);r(3,4+long+leg,2,2,drk);
+  // tail
+  if(br==='husky'||br==='pug'){r(-1+Math.round(wag),6+long,3,3,col);r(0+Math.round(wag),7+long,1,1,drk)}
+  else if(br==='poodle'||br==='bichon'){r(-1+Math.round(wag),6+long,3,3,lit)}
+  else r(Math.round(wag),6+long,1,4,col);
+  // body (rounded) + head
+  r(-3,-3,6,8+long,col);r(-2,-4,4,10+long,col);
+  r(-2,-6,4,2,col);r(-3,-10,6,5,col);r(-2,-11,4,7,col);r(-1,-13,2,2,br==='pug'?'#3a3036':shadeC(col,.9));
+  // ears
+  if(br==='husky'){r(-3,-12,2,2,ear);r(1,-12,2,2,ear)}
+  else if(br==='poodle'||br==='bichon'){r(-5,-10,2,4,ear);r(3,-10,2,4,ear)}
+  else{r(-5,-10,2,5,ear);r(3,-10,2,5,ear)}
+  // dark outline pass, then the fills
+  ctx.fillStyle='rgba(20,17,31,.85)';for(const[x,y,w,h]of R)ctx.fillRect(x-.5,y-.5,w+1,h+1);
+  for(const[x,y,w,h,c]of R){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+  // fluffy breeds: little curls on the back
+  if(br==='poodle'||br==='bichon'){ctx.fillStyle=lit;ctx.fillRect(-2,-2,1,1);ctx.fillRect(1,0,1,1);ctx.fillRect(-1,3,1,1);ctx.fillRect(1,-9,1,1)}
+  // shading: light spine, darker side
+  ctx.fillStyle=lit;ctx.fillRect(-1,-3,1,7+long);ctx.fillStyle=drk;ctx.fillRect(2,-2,1,7+long);
+  if(br==='husky'){ctx.fillStyle='#f2f2f6';ctx.fillRect(-2,-11,4,2);ctx.fillRect(-1,-13,2,1)}
+  // face: eyes and nose
+  ctx.fillStyle='#151320';ctx.fillRect(-2,-10,1,1);ctx.fillRect(1,-10,1,1);ctx.fillRect(-1,-13,2,1);
+  // Ketty wears a tiny crown
+  if(PK&&d===PK.me||d.crown){ctx.fillStyle='#ffd23a';ctx.fillRect(-2,-7,4,2);ctx.fillRect(-2,-8,1,1);ctx.fillRect(0,-8,1,1);ctx.fillRect(1,-8,1,1);ctx.fillStyle='#ff5fa8';ctx.fillRect(-1,-7,1,1)}
   if(d.gold){// hairless skin spots, a shiny gold hoodie with the hood up, glitter that twinkles
     ctx.fillStyle='#a87a74';ctx.fillRect(-2,5,1,1);ctx.fillRect(1,-7,1,1);
     const sh=(tick>>2)%6;ctx.fillStyle='#c8901a';ctx.fillRect(-3,-4,6,8);ctx.fillStyle='#ffd23a';ctx.fillRect(-3,-4,5,7);ctx.fillStyle='#fff3a0';ctx.fillRect(-3+(sh%5),-4,1,7);
     ctx.fillStyle='#e8b52e';ctx.fillRect(-3,-9,6,3);ctx.fillStyle='#fff3a0';ctx.fillRect(-2,-9,3,1);ctx.fillStyle='#c8901a';ctx.fillRect(-3,-6,6,1);
     for(let i=0;i<3;i++){const px=((tick*7+i*13+(d.x|0))%6)-3,py=((tick*5+i*29)%8)-4;if(((tick>>1)+i)%3===0){ctx.fillStyle='#ffffff';ctx.fillRect(px,py,1,1)}}}
   else if(d.jacket){ctx.fillStyle=d.jacket;ctx.fillRect(-3,-3,6,7);ctx.fillStyle='#c8307a';ctx.fillRect(-3,-3,6,1);ctx.fillRect(2,-3,1,7);ctx.fillStyle='#ffd0e8';ctx.fillRect(-2,0,4,1)}
-  if(d.tongue){const w=d.tongue;ctx.fillStyle='#ff7b9c';ctx.fillRect(-1,-11-w,2,2+w);ctx.fillStyle='#e0507a';ctx.fillRect(0,-11-w,1,1+w)}ctx.fillStyle='#151320';ctx.fillRect(-1,-10,2,1);ctx.fillStyle=col;ctx.fillRect(-1,6,2,3+((d.anim*2|0)%2));ctx.restore()}
+  if(d.tongue){const w=d.tongue;ctx.fillStyle='#ff7b9c';ctx.fillRect(-1,-14-w,2,2+w);ctx.fillStyle='#e0507a';ctx.fillRect(0,-14-w,1,1+w)}ctx.restore()}
+// dog breeds for style A (picked by coat colour) and a cached colour shader
+const DOG_BR=['lab','dach','husky','poodle','pug','lab'],SHADE={};
+function shadeC(c,f){const key=c+f;if(SHADE[key])return SHADE[key];let r,g,b;if(c[0]==='#'){const h=c.length===4?c.replace(/#(.)(.)(.)/,'#$1$1$2$2$3$3'):c;r=parseInt(h.slice(1,3),16);g=parseInt(h.slice(3,5),16);b=parseInt(h.slice(5,7),16)}else return c;
+  const m=v=>Math.max(0,Math.min(255,Math.round(f>1?v+(255-v)*(f-1)*1.4:v*f)));return SHADE[key]='rgb('+m(r)+','+m(g)+','+m(b)+')'}
 function drawPark(){const k=PK;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!k)return;const sx=shake>0?((tick&2)?2:-2):0;if(shake>0&&!paused)shake--;
   ctx.save();
   // out of breath: the camera slowly closes in on Ketty
